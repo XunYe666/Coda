@@ -358,7 +358,7 @@ struct SearchView: View {
             session.setQuery(newValue)
         }
         .appTabRootNavigationTitle(searchText.isEmpty
-                                ? String(localized: "探索")
+                                ? String(localized: "搜索")
                                 : String(localized: "搜索：\(searchText)"))
         .onChange(of: mode.searchProviders) { session.platformsChanged(to: $0) }
         .task(id: "\(MusicProviderContext.shared.current.rawValue):keywords:\(searchText)") {
@@ -424,7 +424,7 @@ struct SearchView: View {
         .padding(.leading, Theme.Spacing.component)
         .padding(.trailing, searchText.isEmpty ? 16 : 4)
         .frame(minHeight: 48)
-        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .background(.primary.opacity(0.06), in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("iPadSearchBar")
         .task(id: focusRequested) {
@@ -468,11 +468,17 @@ struct SearchView: View {
                 }
                 #endif
                 if MusicProviderContext.shared.current.supports(.searchSuggestions) {
-                    keywordChips
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("searchKeywordChips")
-                        .accessibilityLabel(searchText.isEmpty ? "热搜" : "搜索建议")
-                        .accessibilityHidden(searchKeywords.isEmpty)
+                    if phoneLayout.isEnabled,
+                       searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                        // The platform's real hot keywords, as a ranked list.
+                        if !searchKeywords.isEmpty { hotSearchList }
+                    } else {
+                        keywordChips
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("searchKeywordChips")
+                            .accessibilityLabel("搜索建议")
+                            .accessibilityHidden(searchKeywords.isEmpty)
+                    }
                 }
                 if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                     let aggregating = !mode.searchProviders.isEmpty
@@ -493,6 +499,42 @@ struct SearchView: View {
             .appTabRootTitleLift()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// NetEase-style hot-search ranking: rank number (red for the top three)
+    /// and keyword, one row each. Rows run the real search for that keyword.
+    private var hotSearchList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("热搜榜")
+                .font(Theme.Typography.sectionTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, Theme.Spacing.small)
+            ForEach(Array(searchKeywords.enumerated()), id: \.element) { index, keyword in
+                Button { applyKeyword(keyword) } label: {
+                    HStack(spacing: Theme.Spacing.component) {
+                        Text("\(index + 1)")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(index < 3 ? Theme.accent : Color.secondary)
+                            .frame(width: 28)
+                        Text(keyword)
+                            .font(Theme.Typography.body)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if index < searchKeywords.count - 1 {
+                    Divider()
+                }
+            }
+        }
+        .padding(.horizontal, phoneLayout.contentInset)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hotSearchList")
+        .accessibilityLabel("热搜榜")
     }
 
     /// Shared scrolling gives the row room for a finger's contact radius on

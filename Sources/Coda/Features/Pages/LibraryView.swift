@@ -8,6 +8,7 @@ struct LibraryView: View {
     @EnvironmentObject private var account: AccountStore
     @ObservedObject private var aggregate = AggregateMode.shared
     @State private var showSettings = false
+    @State private var statistics: ProfileStatistics?
 
     var phoneLayout = PhonePageLayout()
     private var isPhone: Bool { phoneLayout.isEnabled }
@@ -15,12 +16,13 @@ struct LibraryView: View {
     var body: some View {
         libraryPage
         .textCase(nil)
-        .appTabRootNavigationTitle(String(localized: "音乐库"))
+        .appTabRootNavigationTitle(String(localized: "我的"))
         .panelRefresh(key: "ios-library:\(account.sessionRevision):\(account.libraryRevision):\(SidebarResources.playbackRevision)") { force in
             async let saved: Void = AggregateCollections.shared.refresh(force: force)
             await refresh(force: force)
             await saved
         }
+        .task(id: account.authenticatedAccountID) { await loadStatistics() }
         .toolbar {
             if isPhone {
                 ToolbarItem(placement: .primaryAction) {
@@ -73,14 +75,83 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.section) {
                 // The section spacing, then the account header's top padding.
                 AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)
-                accountHeader
-                    .padding(.horizontal, phoneLayout.contentInset)
-                    .padding(.top, Theme.Spacing.component)
+                if isPhone {
+                    mineHeader
+                        .padding(.horizontal, phoneLayout.contentInset)
+                        .padding(.top, Theme.Spacing.component)
+                    mineTabs
+                        .padding(.horizontal, phoneLayout.contentInset)
+                } else {
+                    accountHeader
+                        .padding(.horizontal, phoneLayout.contentInset)
+                        .padding(.top, Theme.Spacing.component)
+                }
                 if !aggregate.providers.isEmpty { AggregateLibrarySections() }
                 PlayerClearanceSpacer()
             }
             .appTabRootTitleLift()
         }
+    }
+
+    /// NetEase-style profile header on phone; the wide layout keeps the
+    /// original account header above.
+    private var mineHeader: some View {
+        NetEaseMineHeader(
+            entries: LibraryAccountEntry.enabled,
+            statistics: statistics,
+            hasCloud: aggregate.hasCloud,
+            onLogin: { showLogin = true },
+            onRecents: { openPhoneShortcut(.recents, requiresLogin: false) },
+            onDownloads: { openPhoneShortcut(.downloaded, requiresLogin: false) },
+            onCloud: { openPhoneShortcut(.cloud) },
+            onCollections: { openPhoneShortcut(.collections, requiresLogin: false) },
+            extras: profileExtras.filter { $0.icon != "star" }
+        )
+    }
+
+    /// 音乐 is this page's playlist list; 播客 opens the FM page and
+    /// 笔记 the listening report — existing pages, no placeholder tabs.
+    private var mineTabs: some View {
+        HStack(spacing: Theme.Spacing.group) {
+            mineTab(title: "音乐", isSelected: true) {}
+            mineTab(title: "播客", isSelected: false) { openDestination(.sidebar(.fm)) }
+            mineTab(title: "笔记", isSelected: false) {
+                openPhoneShortcut(.listeningReport, requiresLogin: false)
+            }
+            Spacer(minLength: 0)
+        }
+        .aboveHorizontalScroller()
+    }
+
+    private func mineTab(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Text(title)
+                    .font(.system(size: 17, weight: isSelected ? .bold : .regular))
+                    .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                Rectangle()
+                    .fill(isSelected ? Color.primary : Color.clear)
+                    .frame(width: 28, height: 3)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Level / follows / followers / listened count for the header, only
+    /// where the platform reports them; nothing is invented when absent.
+    @MainActor
+    private func loadStatistics() async {
+        guard account.provider.supports(.profileStatistics),
+              let uid = account.authenticatedAccountID else {
+            statistics = nil
+            return
+        }
+        let fetched = try? await MusicLibrary.profileStatistics(uid: uid)
+        guard !Task.isCancelled, account.authenticatedAccountID == uid else { return }
+        statistics = fetched
     }
 
     private var accountHeader: some View {

@@ -1108,22 +1108,16 @@ public struct IOSMainWindow: View {
     @available(iOS 26.0, *)
     private var iOS26TabView: some View {
         TabView(selection: $nativeTab) {
-            Tab("推荐", systemImage: "house", value: .home) {
+            Tab("首页", systemImage: "house", value: .home) {
                 tabStack(.home) { HomeView() }
             }
             // A regular tab: the search field lives in the page, not the bar,
             // and the 精选 playlist shelves sit under it.
-            Tab("探索", systemImage: "safari", value: .search) {
+            Tab("搜索", systemImage: "magnifyingglass", value: .search) {
                 tabStack(.search) { SearchView(query: "").id(account.sessionRevision) }
             }
-            Tab(value: .library) {
+            Tab("我的", systemImage: "person", value: .library) {
                 tabStack(.library) { LibraryView(showLogin: $showLogin) }
-            } label: {
-                Label {
-                    Text("音乐库")
-                } icon: {
-                    Image(uiImage: LibraryStackIcon.tabBarImage)
-                }
             }
         }
         // A tap on the bar goes through `tabSelection`, so it still pushes the pages;

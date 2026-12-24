@@ -7,6 +7,7 @@ struct AggregateHomeView: View {
     @ObservedObject private var mode = AggregateMode.shared
     @StateObject private var model = AggregateHomeModel.shared
     @ObservedObject private var accounts = MusicAccountManager.shared
+    @Environment(\.openDestination) private var openDestination
 
     private var providerKey: String {
         mode.browsingProviders.map { "\($0.rawValue):\(mode.userID(of: $0) ?? "")" }.joined(separator: "|")
@@ -29,6 +30,13 @@ struct AggregateHomeView: View {
                     if mode.browsingProviders.isEmpty {
                         emptyPage
                     } else {
+                        if phoneLayout.isEnabled {
+                            NetEaseHomeHeader(providers: mode.browsingProviders,
+                                              contentInset: phoneLayout.contentInset) { destination in
+                                openDestination(destination)
+                            }
+                            .pageSection(kind: "home-netease-header", estimatedHeight: 280)
+                        }
                         AggregateFeaturedRow(slots: slots, resetKey: providerKey)
                             .equatable()
                             .pageSection(kind: "home-featured", estimatedHeight: 380)
@@ -51,7 +59,7 @@ struct AggregateHomeView: View {
         }
         .environment(\.denseTrackRows, true)
         .background(Theme.LikedMusic.background(colorScheme))
-        .appTabRootNavigationTitle(String(localized: "推荐"))
+        .appTabRootNavigationTitle(String(localized: "首页"))
         .task(id: likedKey) {
             for home in model.homes { await home.loadSuggestions(force: false) }
         }
@@ -639,5 +647,125 @@ private struct AggregateSongsPage: View {
                 .accessibilityLabel("更多操作")
             }
         }
+    }
+}
+
+/// NetEase-style phone home header: a search pill, the daily banner and a row
+/// of red round entries. Every entry maps to an existing page or action;
+/// entries the signed-in platforms do not support are omitted, not faked.
+private struct NetEaseHomeHeader: View {
+    let providers: [MusicProvider]
+    let contentInset: CGFloat
+    let open: (Destination) -> Void
+    private let player = PlayerService.shared
+
+    private var supportsDaily: Bool { providers.contains { $0.supports(.dailySongs) } }
+    private var fmProvider: MusicProvider? { providers.first { $0.supports(.personalFM) } }
+    private var supportsToplists: Bool { providers.contains { $0.supports(.toplists) } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.component) {
+            searchPill
+            if supportsDaily { dailyBanner }
+            entriesRow
+        }
+        .padding(.horizontal, contentInset)
+        // Sits above the featured shelf: keep its taps on iOS 16.
+        .aboveHorizontalScroller()
+    }
+
+    private var searchPill: some View {
+        Button { open(.search("")) } label: {
+            HStack(spacing: Theme.Spacing.small) {
+                Image(systemName: "magnifyingglass")
+                Text("搜索歌曲、歌手、歌单")
+                Spacer(minLength: 0)
+            }
+            .font(Theme.Typography.secondary)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Theme.Spacing.component)
+            .frame(height: 40)
+            .background(Color.primary.opacity(0.06), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("搜索")
+    }
+
+    private var dailyBanner: some View {
+        Button { open(.daily) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("每日推荐 · 专属歌单")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("今日份的歌，点开就听")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(.white)
+                Text("根据你的听歌喜好生成")
+                    .font(Theme.Typography.secondary)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Spacing.component)
+            .background(
+                LinearGradient(colors: [Color(red: 0.23, green: 0.25, blue: 0.35),
+                                        Color(red: 0.48, green: 0.29, blue: 0.39),
+                                        Color(red: 0.79, green: 0.44, blue: 0.35)],
+                               startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("每日推荐")
+    }
+
+    private var entriesRow: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if supportsDaily {
+                entry(title: "每日推荐", glyph: "\(Calendar.current.component(.day, from: Date()))") {
+                    open(.daily)
+                }
+            }
+            if let fmProvider {
+                entry(title: "私人FM", systemImage: "radio") {
+                    player.startFM(provider: fmProvider)
+                }
+            }
+            if supportsToplists {
+                entry(title: "排行榜", systemImage: "chart.bar") { open(.toplists) }
+            }
+            entry(title: "收藏", systemImage: "heart.fill") { open(.collections) }
+            entry(title: "听歌报告", systemImage: "chart.pie") { open(.listeningReport) }
+        }
+    }
+
+    private func entry(title: String, glyph: String? = nil, systemImage: String? = nil,
+                       action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack {
+                    Circle().fill(Theme.accent)
+                    if let glyph {
+                        Text(glyph)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                    } else if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 48, height: 48)
+                Text(title)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }

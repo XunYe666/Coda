@@ -361,3 +361,173 @@ private struct LibraryAvatarStack: View {
         }
     }
 }
+
+/// NetEase-style profile header for the phone 「我的」 page: grey gradient,
+/// centered avatar and nickname, level badge and account counts where the
+/// platform reports them, then 最近/本地/云盘/收藏 tiles. Shortcuts beyond
+/// those （播放排行/听歌报告） stay reachable as capsules under the tiles.
+struct NetEaseMineHeader: View {
+    let entries: [LibraryAccountEntry]
+    let statistics: ProfileStatistics?
+    let hasCloud: Bool
+    let onLogin: () -> Void
+    let onRecents: () -> Void
+    let onDownloads: () -> Void
+    let onCloud: () -> Void
+    let onCollections: () -> Void
+    let extras: [LibraryShortcut]
+
+    private var first: LibraryAccountEntry? { entries.first }
+
+    private var statsLine: String? {
+        var parts: [String] = []
+        if let follows = statistics?.profile?.follows {
+            parts.append(String(localized: "\(follows) 关注"))
+        }
+        if let followeds = statistics?.profile?.followeds {
+            parts.append(String(localized: "\(followeds) 粉丝"))
+        }
+        if let listenSongs = statistics?.listenSongs {
+            parts.append(String(localized: "累计听歌 \(listenSongs) 首"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "  ·  ")
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.control) {
+            avatar
+            nameLine
+            if let statsLine {
+                Text(statsLine)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            if entries.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(entries) { PlatformMark(provider: $0.provider, size: 16) }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(entries.map(\.provider.name).joined(separator: "、"))
+            }
+            tiles
+            if !extras.isEmpty { extrasRow }
+        }
+        .padding(Theme.Spacing.component)
+        .frame(maxWidth: .infinity)
+        .background(
+            LinearGradient(colors: [Color(red: 0.56, green: 0.59, blue: 0.64),
+                                    Color(red: 0.73, green: 0.75, blue: 0.78),
+                                    Color(red: 0.91, green: 0.92, blue: 0.93)],
+                           startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+        )
+    }
+
+    @ViewBuilder
+    private var avatar: some View {
+        if let first {
+            CachedAsyncImage(url: first.avatarURL.flatMap(URL.init(string:))) { avatarPlaceholder }
+                .frame(width: 84, height: 84)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .accessibilityLabel(first.nickname)
+        } else {
+            avatarPlaceholder
+                .frame(width: 84, height: 84)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .accessibilityLabel("未登录")
+        }
+    }
+
+    private var avatarPlaceholder: some View {
+        ZStack {
+            Rectangle().fill(.quaternary)
+            Image(systemName: "person.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var nameLine: some View {
+        if let first {
+            HStack(spacing: Theme.Spacing.small) {
+                Text(first.nickname)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let level = statistics?.level {
+                    Text("Lv.\(level)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.54, green: 0.43, blue: 0.23))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.white.opacity(0.9), in: Capsule())
+                }
+            }
+        } else {
+            Button(action: onLogin) {
+                Text("登录 Coda")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(.white)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var tiles: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            tile(title: "最近", icon: "clock", action: onRecents)
+            tile(title: "本地", icon: "arrow.down", action: onDownloads)
+            tile(title: "云盘", icon: "icloud", action: onCloud)
+                .disabled(!hasCloud)
+                .opacity(hasCloud ? 1 : 0.45)
+            tile(title: "收藏", icon: "star.fill", action: onCollections)
+        }
+    }
+
+    private func tile(title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .semibold))
+                Text(title)
+                    .font(Theme.Typography.caption)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(.white.opacity(0.28),
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    private var extrasRow: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            ForEach(extras) { extra in
+                Button(action: extra.action) {
+                    HStack(spacing: 5) {
+                        Image(systemName: extra.icon)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(extra.title)
+                            .font(Theme.Typography.caption.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .background(.white.opacity(0.28), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
