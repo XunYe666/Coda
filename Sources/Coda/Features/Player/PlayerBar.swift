@@ -246,9 +246,9 @@ struct AdaptiveCapsulePlayerBar: View {
                 favoriteSheetTrack = track
                 #endif
             } label: {
-                Image(systemName: liked ? "star.fill" : "star")
+                Image(systemName: liked ? "heart.fill" : "heart")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(liked ? Color(red: 0.96, green: 0.75, blue: 0.14) : Color.secondary.opacity(0.6))
+                    .foregroundStyle(liked ? Theme.accent : Color.secondary.opacity(0.6))
                     .frame(width: 18, height: 18)
                     .contentShape(Rectangle())
             }
@@ -729,7 +729,7 @@ struct PlayerIconButton: View {
 }
 
 /// Shared collect glyph for song rows, the full player and playback controls.
-/// Filled while the song is in the platform's 「我喜欢」 list.
+/// Hollow heart normally; filled red heart while the song is in 「我喜欢」.
 struct PlayerFavoriteIcon: View {
     let liked: Bool
     var size: CGFloat = 22
@@ -739,13 +739,13 @@ struct PlayerFavoriteIcon: View {
 
     var body: some View {
         ZStack {
-            Image(systemName: "star")
+            Image(systemName: "heart")
                 .opacity(liked ? 0 : 1)
-            Image(systemName: "star.fill")
+            Image(systemName: "heart.fill")
                 .opacity(liked ? 1 : 0)
         }
         .font(.system(size: size, weight: .regular))
-        .foregroundStyle(tint)
+        .foregroundStyle(liked ? Theme.accent : tint)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: liked)
         .modifier(PlayerSymbolBounce(trigger: feedbackTrigger))
         .accessibilityHidden(true)
