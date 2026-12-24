@@ -33,17 +33,20 @@ enum LibraryPlaylistOrder {
 
 /// How the library lays out its playlists; the user picks it on the page.
 enum LibraryPlaylistLayout: String, CaseIterable, Identifiable {
+    /// One row per playlist: small cover, name, counts (NetEase-style list).
+    case list
     /// Every platform's lists in one grid.
     case merged
     /// One horizontally scrolling row per platform.
     case byPlatform
 
-    static let storageKey = "libraryPlaylistLayout"
+    static let storageKey = "libraryPlaylistLayoutV2"
 
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
+        case .list: "列表显示"
         case .merged: "合并显示"
         case .byPlatform: "按平台分组"
         }
@@ -51,6 +54,7 @@ enum LibraryPlaylistLayout: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .list: "list.bullet"
         case .merged: "square.grid.2x2"
         case .byPlatform: "rectangle.grid.1x2"
         }
@@ -80,13 +84,12 @@ struct PlatformPlaylistsView: View {
                     EmptyStateView(icon: "music.note.list", title: "暂无歌单")
                         .frame(maxWidth: .infinity, minHeight: 300)
                 } else {
-                    CardGrid {
+                    LazyVStack(spacing: 0) {
                         ForEach(playlists) { playlist in
                             NavigationLink(value: Destination.playlist(playlist.id)) {
-                                PlaylistCoverCard(playlist: playlist, badge: provider,
-                                                  badgeLabel: String(localized: "\(playlist.trackCount) 首"))
+                                PlaylistListRow(playlist: playlist)
                             }
-                            .buttonStyle(.interactiveCard)
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, Theme.Layout.contentInset)
@@ -110,6 +113,51 @@ struct LibraryPlaylistEntry: Identifiable {
     var id: String { "\(provider.rawValue):\(playlist.id)" }
 }
 
+
+/// One playlist as a horizontal row: small cover on the left, name and
+/// "N 首 · M 次播放" on the right, like the NetEase app's library list.
+struct PlaylistListRow: View {
+    let playlist: PlaylistSummary
+    var provider: MusicProvider?
+
+    private var subtitle: String {
+        var parts = [String(localized: "\(playlist.trackCount) 首")]
+        if playlist.playCount > 0 {
+            parts.append(String(localized: "\(playlist.playCount) 次播放"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.component) {
+            CachedAsyncImage(url: playlist.coverURL?.resizedImageURL(192))
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+                )
+            VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                Text(playlist.name)
+                    .font(Theme.Typography.cardTitle)
+                    .lineLimit(1)
+                    .foregroundStyle(.primary)
+                Text(subtitle)
+                    .font(Theme.Typography.secondary)
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+            if let provider {
+                PlatformMark(provider: provider, size: 16)
+            }
+        }
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+    }
+}
+
 /// Every signed-in platform's playlists, in one grid or one shelf per platform as the
 /// user chooses, under a row that reorders them and creates a new one on a chosen platform.
 struct AggregateLibrarySections: View {
@@ -121,7 +169,7 @@ struct AggregateLibrarySections: View {
     /// The enclosing List already insets its section contents.
     var insetsHeaders = true
     @AppStorage(LibraryPlaylistOrder.storageKey) private var storedOrder = ""
-    @AppStorage(LibraryPlaylistLayout.storageKey) private var layout = LibraryPlaylistLayout.merged
+    @AppStorage(LibraryPlaylistLayout.storageKey) private var layout = LibraryPlaylistLayout.list
     @State private var isReordering = false
     @State private var renaming: LibraryPlaylistEntry?
     @State private var renameText = ""
@@ -148,6 +196,18 @@ struct AggregateLibrarySections: View {
                     platformShelves(entries)
                 } else if entries.isEmpty {
                     emptyState
+                } else if layout == .list {
+                    LazyVStack(spacing: 0) {
+                        ForEach(entries) { entry in
+                            Button { openDestination(.playlist(entry.playlist.id)) } label: {
+                                PlaylistListRow(playlist: entry.playlist,
+                                                provider: showsPlatformBadges ? entry.provider : nil)
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu { playlistMenu(entry) }
+                        }
+                    }
+                    .padding(.horizontal, inset)
                 } else {
                     CardGrid {
                         ForEach(entries) { entry in
@@ -181,7 +241,7 @@ struct AggregateLibrarySections: View {
                                   : "「\(entry.playlist.name)」将从\(entry.provider.name)的收藏中移除。")
             }
             // Each platform's shelf says its own failure.
-            if layout == .merged { failures }
+            if layout != .byPlatform { failures }
         }
         .accessibilityElement(children: .contain)
         .alert("新建歌单", isPresented: Binding(get: { creatingFor != nil },
