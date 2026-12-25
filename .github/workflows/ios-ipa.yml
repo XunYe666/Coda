@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    # macos-26 arm64 runners are capacity-starved; race the others too,
+    # macos-26 arm64 runners are capacity-starved; race the others too, (retrigger 1 1798218675)
     # whichever gets a machine first publishes the IPA.
     strategy:
       fail-fast: false
