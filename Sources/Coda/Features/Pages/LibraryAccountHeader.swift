@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// One signed-in platform's account as the library header shows it.
@@ -377,6 +378,10 @@ struct NetEaseMineHeader: View {
     let onCollections: () -> Void
     let extras: [LibraryShortcut]
 
+    @ObservedObject private var backgroundStore = MineHeaderBackgroundStore.shared
+    @State private var showsBackgroundPicker = false
+    @State private var backgroundPickerItem: PhotosPickerItem?
+
     private var first: LibraryAccountEntry? { entries.first }
 
     private var statsLine: String? {
@@ -416,13 +421,70 @@ struct NetEaseMineHeader: View {
         }
         .padding(Theme.Spacing.component)
         .frame(maxWidth: .infinity)
-        .background(
+        .background { cardBackground }
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            backgroundMenu
+                .padding(10)
+        }
+        .photosPicker(isPresented: $showsBackgroundPicker,
+                      selection: $backgroundPickerItem,
+                      matching: .images)
+        .onChange(of: backgroundPickerItem) { item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    backgroundStore.save(data)
+                }
+                backgroundPickerItem = nil
+            }
+        }
+    }
+
+    /// The user's own photo when they picked one (darkened a little so the
+    /// white name/stats/tiles stay readable), else the grey gradient.
+    /// Sits in `.background`, so the image can never stretch the card.
+    @ViewBuilder
+    private var cardBackground: some View {
+        if let image = backgroundStore.image {
+            ZStack {
+                Image(platformImage: image)
+                    .resizable()
+                    .scaledToFill()
+                LinearGradient(colors: [.black.opacity(0.32), .black.opacity(0.12)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        } else {
             LinearGradient(colors: [Color(red: 0.56, green: 0.59, blue: 0.64),
                                     Color(red: 0.73, green: 0.75, blue: 0.78),
                                     Color(red: 0.91, green: 0.92, blue: 0.93)],
-                           startPoint: .top, endPoint: .bottom),
-            in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
-        )
+                           startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    private var backgroundMenu: some View {
+        Menu {
+            Button {
+                showsBackgroundPicker = true
+            } label: {
+                Label("更换背景图", systemImage: "photo")
+            }
+            if backgroundStore.image != nil {
+                Button(role: .destructive) {
+                    backgroundStore.remove()
+                } label: {
+                    Label("恢复默认背景", systemImage: "arrow.counterclockwise")
+                }
+            }
+        } label: {
+            Image(systemName: "photo")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(.white.opacity(0.28), in: Circle())
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("自定义背景图")
     }
 
     @ViewBuilder
@@ -529,5 +591,37 @@ struct NetEaseMineHeader: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+/// The custom 「我的」 header background photo, kept in Application Support
+/// so it survives relaunches and cover installs. Loaded once; the header
+/// observes it so picking/removing updates the card immediately.
+@MainActor
+final class MineHeaderBackgroundStore: ObservableObject {
+    static let shared = MineHeaderBackgroundStore()
+
+    @Published private(set) var image: PlatformImage?
+
+    private static var fileURL: URL {
+        CodaDirectories.applicationSupport("MineHeader")
+            .appendingPathComponent("background.data")
+    }
+
+    private init() {
+        if let data = try? Data(contentsOf: Self.fileURL) {
+            image = PlatformImage(data: data)
+        }
+    }
+
+    func save(_ data: Data) {
+        guard let decoded = PlatformImage(data: data) else { return }
+        try? data.write(to: Self.fileURL, options: .atomic)
+        image = decoded
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: Self.fileURL)
+        image = nil
     }
 }
