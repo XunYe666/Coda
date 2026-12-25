@@ -208,7 +208,7 @@ extension Font {
         if let family = FontManager.storedFamily {
             return .custom(family, size: size).weight(weight)
         }
-        return .app(size: size, weight: weight, design: design)
+        return .system(size: size, weight: weight, design: design)
     }
 
     /// A semantic text style routed through the imported font, keeping
