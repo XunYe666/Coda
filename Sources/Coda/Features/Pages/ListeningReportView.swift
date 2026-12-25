@@ -4,6 +4,9 @@ import SwiftUI
 /// The listening report: how much, what and when this device (or every synced
 /// device) listened in a week, month, year or all time, with a shareable card.
 struct ListeningReportView: View {
+    /// Embedded in the 「我的」 page's 听歌报告 tab: content only, no own
+    /// scroll view or page title (the host page scrolls and titles it).
+    var embedded = false
     @ObservedObject private var log: ListeningLog
     @State private var period: ListeningReportPeriod = .month
     @State private var offset = 0
@@ -15,7 +18,8 @@ struct ListeningReportView: View {
     private var phoneLayout = PhonePageLayout()
     private let player = PlayerService.shared
 
-    init(log: ListeningLog? = nil) {
+    init(log: ListeningLog? = nil, embedded: Bool = false) {
+        self.embedded = embedded
         _log = ObservedObject(wrappedValue: log ?? .shared)
     }
 
@@ -36,35 +40,20 @@ struct ListeningReportView: View {
 
     var body: some View {
         let report = report
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.section) {
-                header(report)
-                if !log.isLoaded {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 320)
-                } else if report.isEmpty {
-                    EmptyStateView(icon: "chart.bar.xaxis", title: "这段时间还没有听歌记录",
-                                   subtitle: "播放歌曲后，这里会生成你的听歌报告")
-                        .frame(minHeight: 320)
-                } else {
-                    ListeningReportHero(report: report, label: periodLabel, palette: palette) { sharing = true }
-                    ListeningTrendCard(report: report)
-                    ListeningHoursCard(report: report)
-                    topSongs(report)
-                    topArtists(report)
-                    if report.providers.count > 1 { ListeningProvidersCard(report: report) }
-                    footer
+        Group {
+            if embedded {
+                content(report)
+            } else {
+                ScrollView {
+                    content(report)
+                    PlayerClearanceSpacer()
                 }
+                #if os(iOS)
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
             }
-            .frame(maxWidth: 820, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, phoneLayout.contentInset)
-            .pageHeaderTopPadding(Theme.Spacing.component)
-            PlayerClearanceSpacer()
         }
-        #if os(iOS)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .task { await log.load() }
         .task(id: report.songs.first?.track.album.picUrl) { await loadPalette(report.songs.first?.track.album.picUrl) }
         .onChange(of: period) { _ in offset = 0 }
@@ -78,12 +67,38 @@ struct ListeningReportView: View {
         }
     }
 
+    private func content(_ report: ListeningReport) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.section) {
+            header(report)
+            if !log.isLoaded {
+                ProgressView().frame(maxWidth: .infinity, minHeight: embedded ? 240 : 320)
+            } else if report.isEmpty {
+                EmptyStateView(icon: "chart.bar.xaxis", title: "这段时间还没有听歌记录",
+                               subtitle: "播放歌曲后，这里会生成你的听歌报告")
+                    .frame(minHeight: embedded ? 240 : 320)
+            } else {
+                ListeningReportHero(report: report, label: periodLabel, palette: palette) { sharing = true }
+                ListeningTrendCard(report: report)
+                ListeningHoursCard(report: report)
+                topSongs(report)
+                topArtists(report)
+                if report.providers.count > 1 { ListeningProvidersCard(report: report) }
+                footer
+            }
+        }
+        .frame(maxWidth: 820, alignment: .leading)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, phoneLayout.contentInset)
+        .pageHeaderTopPadding(Theme.Spacing.component)
+    }
+
     private var periodLabel: String { period.label(offset: offset) }
 
     // MARK: Header
 
     private func header(_ report: ListeningReport) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.component) {
+            if !embedded {
             HStack(alignment: .center, spacing: Theme.Spacing.control) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                     Text("听歌报告")
@@ -108,6 +123,7 @@ struct ListeningReportView: View {
                     .accessibilityLabel("更多操作")
             }
             .foregroundStyle(.primary)
+            }
 
             Picker("时间范围", selection: $period) {
                 ForEach(ListeningReportPeriod.allCases) { Text($0.title).tag($0) }

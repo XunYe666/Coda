@@ -39,14 +39,14 @@ struct AggregateHomeView: View {
                         }
                         AggregateFeaturedRow(slots: slots, resetKey: providerKey)
                             .equatable()
-                            .pageSection(kind: "home-featured", estimatedHeight: 380)
+                            .pageSection(kind: "home-featured", estimatedHeight: phoneLayout.isEnabled ? 215 : 380)
                             .pageHeaderTopPadding(8)
                         // One flat list, one view per section: platforms that expand into a
                         // changing number of rows make the lazy stack lose track of its rows.
                         ForEach(AggregateSection.all(in: model.homes, featured: featured)) { section in
                             AggregateSectionView(section: section)
                                 .equatable()
-                                .pageSection(kind: section.kind, estimatedHeight: 260)
+                                .pageSection(kind: section.kind, estimatedHeight: section.estimatedHeight(phone: phoneLayout.isEnabled))
                         }
                     }
                     PlayerClearanceSpacer()
@@ -87,6 +87,10 @@ private struct AggregateFeaturedRow: View, Equatable {
     private let slots: [AggregateFeatureSlot]
     private let resetKey: String
     private var phoneLayout = PhonePageLayout()
+    /// Phone cards match the official app's 甄选歌单 covers; wide layouts
+    /// keep the tall editorial card.
+    private var cardWidth: CGFloat { phoneLayout.isEnabled ? HomeLayout.phoneCoverSize : FeaturedCard.width }
+    private var cardHeight: CGFloat { phoneLayout.isEnabled ? 168 : FeaturedCard.height }
 
     /// Before the first platform's page exists, the row is all placeholders.
     init(slots: [AggregateFeatureSlot], resetKey: String) {
@@ -102,22 +106,23 @@ private struct AggregateFeaturedRow: View, Equatable {
                 .padding(.horizontal, phoneLayout.contentInset)
             HorizontalPagingScrollView(itemCount: slots.count, resetKey: resetKey,
                                        pageSize: 10, horizontalInset: phoneLayout.contentInset,
-                                       spacing: Theme.Spacing.control,
+                                       spacing: phoneLayout.isEnabled ? 10 : Theme.Spacing.control,
                                        paginatesLocally: false) { visibleCount in
-                LazyHStack(spacing: Theme.Spacing.control) {
+                LazyHStack(spacing: phoneLayout.isEnabled ? 10 : Theme.Spacing.control) {
                     ForEach(slots.prefix(visibleCount)) { slot in
                         if let feature = slot.feature {
                             AggregateFeatureCard(feature: feature)
                                 .equatable()
                         } else {
-                            SkeletonView(cornerRadius: Theme.Radius.cover)
-                                .frame(width: FeaturedCard.width, height: FeaturedCard.height)
+                            SkeletonView(cornerRadius: phoneLayout.isEnabled
+                                         ? HomeLayout.phoneCoverCornerRadius : Theme.Radius.cover)
+                                .frame(width: cardWidth, height: cardHeight)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel("正在加载推荐卡片")
                         }
                     }
                 }
-                .frame(height: FeaturedCard.height)
+                .frame(height: cardHeight)
             } placeholder: {
                 EmptyView()
             }
@@ -133,6 +138,7 @@ private struct AggregateFeatureCard: View, Equatable {
 
     let feature: AggregateFeature
     @Environment(\.openDestination) private var openDestination
+    private var phoneLayout = PhonePageLayout()
     @State private var isHovering = false
     @State private var hoverExit: Task<Void, Never>?
     private let player = PlayerService.shared
@@ -141,12 +147,16 @@ private struct AggregateFeatureCard: View, Equatable {
 
     var body: some View {
         Button(action: open) {
-            FeaturedCard(provider: feature.provider, coverURL: feature.coverURL, headline: feature.headline,
-                         caption: feature.caption, detail: feature.detail, hidesMark: isHovering)
-                #if os(macOS)
-                // Inside the label, so the button scales with its card.
-                .overlay(alignment: .topTrailing) { playButton }
-                #endif
+            if phoneLayout.isEnabled {
+                phoneCard
+            } else {
+                FeaturedCard(provider: feature.provider, coverURL: feature.coverURL, headline: feature.headline,
+                             caption: feature.caption, detail: feature.detail, hidesMark: isHovering)
+                    #if os(macOS)
+                    // Inside the label, so the button scales with its card.
+                    .overlay(alignment: .topTrailing) { playButton }
+                    #endif
+            }
         }
         // FeaturedCard already carries its own shared cached shadow.
         .buttonStyle(InteractiveCardStyle(showShadow: false))
@@ -161,6 +171,57 @@ private struct AggregateFeatureCard: View, Equatable {
         }
         .contextMenu { Button("播放", systemImage: "play.fill", action: play) }
         .accessibilityAction(named: "播放", play)
+    }
+
+    /// Square cover with the title below it, like the official app's
+    /// 甄选歌单 row; the tall card's caption line is dropped on phone.
+    private var phoneCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            CachedAsyncImage(url: feature.coverURL)
+                .frame(width: HomeLayout.phoneCoverSize, height: HomeLayout.phoneCoverSize)
+                .clipShape(RoundedRectangle(cornerRadius: HomeLayout.phoneCoverCornerRadius,
+                                            style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: HomeLayout.phoneCoverCornerRadius, style: .continuous)
+                        .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+                )
+                .overlay(alignment: .topLeading) {
+                    if feature.playCount > 0 {
+                        CompactPlayCountLabel(count: feature.playCount)
+                            .padding(Theme.Spacing.small)
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    PlatformMark(provider: feature.provider, size: 16)
+                        .shadow(color: .black.opacity(0.35), radius: 3)
+                        .padding(Theme.Spacing.small)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.35), radius: 3)
+                        .padding(Theme.Spacing.small)
+                        .allowsHitTesting(false)
+                }
+            Text(feature.headline)
+                .font(.system(size: 14))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2, reservesSpace: true)
+                .frame(width: HomeLayout.phoneCoverSize, alignment: .topLeading)
+            if !feature.detail.isEmpty {
+                Text(feature.detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(width: HomeLayout.phoneCoverSize, alignment: .leading)
+            }
+        }
+        .frame(width: HomeLayout.phoneCoverSize, height: 168, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(feature.provider.name)，\(feature.headline)，\(feature.detail)")
     }
 
     @ViewBuilder
@@ -250,6 +311,14 @@ struct AggregateSection: Identifiable, Equatable {
         }
     }
 
+    func estimatedHeight(phone: Bool) -> CGFloat {
+        guard phone else { return 260 }
+        switch content {
+        case .playlists, .albums: return 230
+        default: return 260
+        }
+    }
+
     private var group: Int {
         switch content {
         case .scenes: return 0
@@ -312,6 +381,11 @@ struct AggregateSectionView: View, Equatable {
 
     let section: AggregateSection
     @Environment(\.openDestination) private var openDestination
+    private var phoneLayout = PhonePageLayout()
+    private var coverSize: CGFloat { phoneLayout.isEnabled ? HomeLayout.phoneCoverSize : HomeLayout.coverSize }
+    private var coverCornerRadius: CGFloat {
+        phoneLayout.isEnabled ? HomeLayout.phoneCoverCornerRadius : HomeLayout.coverCornerRadius
+    }
 
     private var home: AggregateProviderHome { section.home }
     private var provider: MusicProvider { home.provider }
@@ -344,11 +418,14 @@ struct AggregateSectionView: View, Equatable {
             AggregateSectionHeader(provider: provider, title: provider.homeTitle(for: slot)) {
                 openDestination(.aggregate(.discovery(provider, slot)))
             }
-            HomeCoverShelf(items: playlists, cardWidth: HomeLayout.coverSize) { playlist in
+            HomeCoverShelf(items: playlists, cardWidth: coverSize,
+                           spacing: phoneLayout.isEnabled ? 10 : Theme.Spacing.component,
+                           rows: phoneLayout.isEnabled ? 1 : 2) { playlist in
                 NavigationLink(value: Destination.playlist(playlist.id)) {
                     PlaylistCoverCard(playlist: playlist,
                                       subtitle: slot == .radios ? playlist.copywriter ?? playlist.creator?.nickname : nil,
-                                      size: HomeLayout.coverSize, cornerRadius: HomeLayout.coverCornerRadius)
+                                      size: coverSize, cornerRadius: coverCornerRadius,
+                                      compact: phoneLayout.isEnabled)
                 }
                 .buttonStyle(.interactiveCard)
             }
@@ -360,11 +437,14 @@ struct AggregateSectionView: View, Equatable {
             AggregateSectionHeader(provider: provider, title: String(localized: "新碟上架")) {
                 openDestination(.aggregate(.albums(provider)))
             }
-            HomeCoverShelf(items: albums, cardWidth: HomeLayout.coverSize) { album in
+            HomeCoverShelf(items: albums, cardWidth: coverSize,
+                           spacing: phoneLayout.isEnabled ? 10 : Theme.Spacing.component,
+                           rows: phoneLayout.isEnabled ? 1 : 2) { album in
                 NavigationLink(value: Destination.album(album.id)) {
                     CoverCardBody(coverURL: album.picUrl?.resizedImageURL(384), title: album.name,
-                                  subtitle: album.artistName, size: HomeLayout.coverSize,
-                                  cornerRadius: HomeLayout.coverCornerRadius, reservesTitleSpace: true)
+                                  subtitle: album.artistName, size: coverSize,
+                                  cornerRadius: coverCornerRadius, reservesTitleSpace: true,
+                                  compact: phoneLayout.isEnabled)
                 }
                 .buttonStyle(.interactiveCard)
             }

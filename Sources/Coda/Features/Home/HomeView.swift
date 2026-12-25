@@ -12,6 +12,10 @@ enum HomeLayout {
     static let coverSize: CGFloat = Theme.Layout.cardSize
     /// Covers share the radar cards' continuous corner radius.
     static let coverCornerRadius: CGFloat = Theme.Radius.cover
+    /// Phone shelves match the official app's 甄选歌单 row: about three
+    /// square covers and a peek of the fourth across the screen.
+    static let phoneCoverSize: CGFloat = 108
+    static let phoneCoverCornerRadius: CGFloat = 10
 }
 
 @MainActor
@@ -295,6 +299,24 @@ private struct CoverCardWidth: ViewModifier {
     }
 }
 
+/// Plain white play count with headphones, as on the official app's
+/// playlist covers; shared by compact shelf and featured cards.
+struct CompactPlayCountLabel: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "headphones")
+                .font(.system(size: 10, weight: .semibold))
+            Text(Formatters.playCount(count))
+                .font(.system(size: 11, weight: .semibold))
+                .monospacedDigit()
+        }
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.45), radius: 3)
+    }
+}
+
 /// Card body without its own Button wrapper (for use inside NavigationLink).
 struct CoverCardBody: View {
     let coverURL: URL?
@@ -309,6 +331,10 @@ struct CoverCardBody: View {
     /// Shown after the badge, in the same capsule.
     var badgeLabel: String?
     var onPlay: (() -> Void)?
+    /// Phone shelf style like the official app's 甄选歌单： play count with
+    /// headphones at the cover's top leading, a white play triangle at the
+    /// bottom trailing, and smaller title text below the cover.
+    var compact = false
 
     @State private var isHovering = false
     @Environment(\.flexibleCardWidth) private var flexibleWidth
@@ -322,17 +348,33 @@ struct CoverCardBody: View {
                         .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
                 )
                 .overlay(alignment: .topTrailing) {
-                    if playCount > 0 {
+                    if playCount > 0, !compact {
                         PlayCountBadge(count: playCount)
                             .padding(Theme.Spacing.small)
                     }
                 }
                 .overlay(alignment: .topLeading) {
-                    if let badge, let badgeLabel {
-                        CoverInfoBadge(provider: badge, text: badgeLabel)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if compact, playCount > 0 {
+                            CompactPlayCountLabel(count: playCount)
+                                .padding([.top, .leading], Theme.Spacing.small)
+                        }
+                        if let badge, let badgeLabel {
+                            CoverInfoBadge(provider: badge, text: badgeLabel)
+                                .padding(Theme.Spacing.small)
+                        } else if let badge {
+                            CoverPlatformMarks(providers: [badge])
+                        }
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if compact {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.35), radius: 3)
                             .padding(Theme.Spacing.small)
-                    } else if let badge {
-                        CoverPlatformMarks(providers: [badge])
+                            .allowsHitTesting(false)
                     }
                 }
                 // One bitmap per cover instead of a masked layer stack; the
@@ -348,7 +390,7 @@ struct CoverCardBody: View {
                 .animation(AppAnimation.spring, value: isHovering)
 
             Text(title)
-                .font(Theme.Typography.body.weight(.medium))
+                .font(compact ? .system(size: 14) : Theme.Typography.body.weight(.medium))
                 .lineLimit(2, reservesSpace: reservesTitleSpace)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
@@ -356,7 +398,7 @@ struct CoverCardBody: View {
                 .modifier(CoverCardWidth(size: flexibleWidth ? nil : size))
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(Theme.Typography.caption)
+                    .font(compact ? .system(size: 12) : Theme.Typography.caption)
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .modifier(CoverCardWidth(size: flexibleWidth ? nil : size))

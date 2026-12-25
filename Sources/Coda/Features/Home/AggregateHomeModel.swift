@@ -223,6 +223,8 @@ struct AggregateFeature: Identifiable, Equatable {
     let caption: String
     let detail: String
     let action: AggregateFeatureAction
+    /// Playlist play count where the platform reports one; 0 hides it.
+    var playCount: Int = 0
     /// Songs behind the card, when they are already loaded.
     var tracks: [Track] = []
 
@@ -236,7 +238,7 @@ struct AggregateFeature: Identifiable, Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id && lhs.provider == rhs.provider && lhs.coverURL == rhs.coverURL
             && lhs.headline == rhs.headline && lhs.caption == rhs.caption && lhs.detail == rhs.detail
-            && lhs.action == rhs.action && lhs.tracks.map(\.id) == rhs.tracks.map(\.id)
+            && lhs.action == rhs.action && lhs.playCount == rhs.playCount && lhs.tracks.map(\.id) == rhs.tracks.map(\.id)
     }
 }
 
@@ -369,7 +371,7 @@ final class AggregateHomeModel: ObservableObject {
                              coverURL: playlist.coverURL?.resizedImageURL(512), headline: playlist.name,
                              caption: String(localized: "推荐歌单"),
                              detail: playlist.copywriter ?? playlist.creator?.nickname ?? provider.name,
-                             action: .open(.playlist(playlist.id)))
+                             action: .open(.playlist(playlist.id)), playCount: playlist.playCount)
         }
         var mixSlots = mixes.map(AggregateFeatureSlot.card)
         if home.awaitsDaily { mixSlots.insert(.placeholder(id: "daily:\(home.id)"), at: 0) }

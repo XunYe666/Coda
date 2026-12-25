@@ -7,6 +7,11 @@ struct LibraryView: View {
     @Environment(\.openDestination) private var openDestination
     @EnvironmentObject private var account: AccountStore
     @ObservedObject private var aggregate = AggregateMode.shared
+    @ObservedObject private var collections = AggregateCollections.shared
+    /// Which of the phone tabs shows below the header. 播客 is not here:
+    /// it pushes the podcast page instead of switching in place.
+    private enum MineTab { case music, report }
+    @State private var mineTab: MineTab = .music
     @State private var showSettings = false
     @State private var statistics: ProfileStatistics?
     /// Grey header's bottom edge, so the bar icons flip from white to
@@ -133,7 +138,9 @@ struct LibraryView: View {
                     VStack(spacing: 0) {
                         mineTabs
                         Divider()
-                        if !aggregate.providers.isEmpty {
+                        if mineTab == .report {
+                            mineReportStats
+                        } else if !aggregate.providers.isEmpty {
                             AggregateLibrarySections(
                                 sectionSpacing: 4,
                                 neteasePhone: true,
@@ -182,26 +189,100 @@ struct LibraryView: View {
         )
     }
 
-    /// 音乐 is this page's playlist list; 播客 opens the podcast page (the
-    /// 网易云播客 plugin's shelves) and 笔记 the listening report — existing
-    /// pages, no placeholder tabs. FM stays on the home page's 私人FM entry.
+    /// 音乐 is this page's playlist list and 听歌报告 swaps the statistics
+    /// in below the same header; 播客 opens the podcast page (the 网易云播客
+    /// plugin's shelves). FM stays on the home page's 私人FM entry.
     private var mineTabs: some View {
         HStack(spacing: 0) {
-            mineTab(title: "音乐", isSelected: true) {}
+            mineTab(title: "音乐", isSelected: mineTab == .music) { mineTab = .music }
             mineTab(title: "播客", isSelected: false) { openDestination(.podcast) }
-            mineTab(title: "笔记", isSelected: false) {
-                openPhoneShortcut(.listeningReport, requiresLogin: false)
+            mineTab(title: "听歌报告", isSelected: mineTab == .report, fontSize: 16) {
+                mineTab = .report
             }
         }
         .padding(.top, 6)
         .aboveHorizontalScroller()
     }
 
-    private func mineTab(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+    /// The 听歌报告 tab: account counts the platforms report, then the
+    /// listening report's own statistics embedded (period picker, hero,
+    /// trend, hours, top songs/artists), and a way to the full page.
+    private var mineReportStats: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.section) {
+            if !accountStatCells.isEmpty {
+                ReportCard {
+                    HStack(spacing: 0) {
+                        ForEach(Array(accountStatCells.enumerated()), id: \.offset) { _, cell in
+                            VStack(spacing: 2) {
+                                Text(cell.value)
+                                    .font(.title3.weight(.bold))
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Text(cell.label)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+                .padding(.horizontal, phoneLayout.contentInset)
+                .padding(.top, Theme.Spacing.component)
+            }
+            ListeningReportView(embedded: true)
+            Button { openPhoneShortcut(.listeningReport, requiresLogin: false) } label: {
+                HStack {
+                    Text("查看完整听歌报告")
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, Theme.Spacing.component)
+                .frame(height: 48)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+                    .fill(.quaternary.opacity(0.45)))
+                .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, phoneLayout.contentInset)
+        }
+    }
+
+    /// Real counts only: a cell appears when its source reported a value.
+    private var accountStatCells: [(value: String, label: String)] {
+        var cells: [(String, String)] = []
+        if let listenSongs = statistics?.listenSongs {
+            cells.append(("\(listenSongs.formatted())", String(localized: "累计听歌")))
+        }
+        let playlistCount = statistics?.profile?.playlistCount
+            ?? aggregate.providers.reduce(0) { $0 + aggregate.playlists(of: $1).count }
+        if playlistCount > 0 {
+            cells.append(("\(playlistCount)", String(localized: "歌单")))
+        }
+        if !collections.albums.isEmpty {
+            cells.append(("\(collections.albums.count)", String(localized: "收藏专辑")))
+        }
+        if !collections.artists.isEmpty {
+            cells.append(("\(collections.artists.count)", String(localized: "关注歌手")))
+        }
+        if let follows = statistics?.profile?.follows {
+            cells.append(("\(follows)", String(localized: "关注")))
+        }
+        if let followeds = statistics?.profile?.followeds {
+            cells.append(("\(followeds)", String(localized: "粉丝")))
+        }
+        return Array(cells.prefix(4))
+    }
+
+    private func mineTab(title: String, isSelected: Bool, fontSize: CGFloat = 17,
+                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: 17, weight: isSelected ? .bold : .regular))
+                    .font(.system(size: fontSize, weight: isSelected ? .bold : .regular))
                     .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                 Rectangle()
                     .fill(isSelected ? Color.primary : Color.clear)

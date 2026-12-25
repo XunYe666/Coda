@@ -66,12 +66,14 @@ struct PlaylistCoverCard: View {
     var badge: MusicProvider?
     var badgeLabel: String?
     var onPlay: (() -> Void)?
+    var compact = false
 
     var body: some View {
         CoverCardBody(coverURL: playlist.coverURL?.resizedImageURL(384),
                       playlistID: playlist.id, title: playlist.name, subtitle: subtitle,
                       playCount: playlist.playCount, size: size, cornerRadius: cornerRadius,
-                      reservesTitleSpace: true, badge: badge, badgeLabel: badgeLabel, onPlay: onPlay)
+                      reservesTitleSpace: true, badge: badge, badgeLabel: badgeLabel, onPlay: onPlay,
+                      compact: compact)
     }
 }
 
