@@ -1,4 +1,5 @@
 import Combine
+import CoreGraphics
 import CoreText
 import Foundation
 import SwiftUI
@@ -61,7 +62,7 @@ final class FontManager: ObservableObject {
         // Register everything up front (a handful of files at most) so the
         // first frame already renders in the chosen font and previews of
         // unselected fonts work in settings.
-        for font in fonts { Self.register(Self.fileURL(for: font)) }
+        for font in fonts { Self.register(Self.fileURL(for: font), family: font.family) }
     }
 
     var currentFamily: String? { selectedFamily.isEmpty ? nil : selectedFamily }
@@ -127,7 +128,7 @@ final class FontManager: ObservableObject {
         } catch {
             throw FontImportError.copyFailed(error.localizedDescription)
         }
-        if let failure = Self.register(destination) {
+        if let failure = Self.register(destination, family: family) {
             try? FileManager.default.removeItem(at: destination)
             throw FontImportError.registrationFailed(failure)
         }
@@ -181,20 +182,50 @@ final class FontManager: ObservableObject {
 
     /// Registers a font file with CoreText for this process. Returns an
     /// error message, or nil on success (already-registered counts).
+    /// `CTFontManagerRegisterFontsForURL` rejects some perfectly readable
+    /// fonts on iOS with a generic failure, so fall back to registering
+    /// the graphics font from the file data, and finally accept the font
+    /// if its family already resolves (e.g. it duplicates a system font).
     @discardableResult
-    private static func register(_ url: URL) -> String? {
+    private static func register(_ url: URL, family: String? = nil) -> String? {
         var error: Unmanaged<CFError>?
         if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
             return nil
         }
-        if let error {
-            let cfError = error.takeRetainedValue()
-            // kCTFontManagerErrorAlreadyRegistered: re-importing or a second
-            // launch path registering the same file is not a failure.
-            if CFErrorGetCode(cfError) == 105 { return nil }
-            return (CFErrorCopyDescription(cfError) as String?) ?? "未知错误"
+        let urlError = error?.takeRetainedValue()
+        // kCTFontManagerErrorAlreadyRegistered: re-importing or a second
+        // launch path registering the same file is not a failure.
+        if let urlError, CFErrorGetCode(urlError) == 105 { return nil }
+
+        if let data = try? Data(contentsOf: url),
+           let provider = CGDataProvider(data: data as CFData),
+           let cgFont = CGFont(provider) {
+            var graphicsError: Unmanaged<CFError>?
+            if CTFontManagerRegisterGraphicsFont(cgFont, &graphicsError) {
+                return nil
+            }
+            if let graphicsError,
+               CFErrorGetCode(graphicsError.takeRetainedValue()) == 105 {
+                return nil
+            }
+        }
+
+        if let family, isFamilyAvailable(family) { return nil }
+
+        if let urlError {
+            let description = (CFErrorCopyDescription(urlError) as String?) ?? "未知错误"
+            return "\(description)（错误码 \(CFErrorGetCode(urlError))）"
         }
         return "未知错误"
+    }
+
+    /// Whether CoreText already resolves this family name to a real font
+    /// (registered earlier in the process, or shipped with the system).
+    private static func isFamilyAvailable(_ family: String) -> Bool {
+        let attributes = [kCTFontFamilyNameAttribute: family] as CFDictionary
+        let descriptor = CTFontDescriptorCreateWithAttributes(attributes)
+        let font = CTFontCreateWithFontDescriptor(descriptor, 12, nil)
+        return (CTFontCopyFamilyName(font) as String) == family
     }
 }
 

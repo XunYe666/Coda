@@ -53,7 +53,7 @@ struct NetEaseNowPlayingView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                backdrop
+                backdrop(size: geo.size)
                 VStack(spacing: 0) {
                     topBar
                     middle(width: geo.size.width)
@@ -71,6 +71,11 @@ struct NetEaseNowPlayingView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 14)
             }
+            // Pin to the screen size: an intrinsically-wide backdrop image
+            // otherwise stretches the ZStack and pushes every control
+            // off the right edge (same guard as the original player).
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
         }
         .foregroundStyle(.white)
         .onAppear {
@@ -120,17 +125,21 @@ struct NetEaseNowPlayingView: View {
 
     // MARK: - Backdrop
 
-    private var backdrop: some View {
+    private func backdrop(size: CGSize) -> some View {
         ZStack {
             Color(red: 0.16, green: 0.15, blue: 0.18)
             CachedAsyncImage(url: artworkURL, animated: false) {
                 Color.clear
             }
-            .scaledToFill()
+            // Explicit frame: without it the fill image reports its full
+            // pixel size as ideal size and stretches the whole page.
+            .frame(width: size.width, height: size.height)
+            .clipped()
             .blur(radius: 60)
             .opacity(0.75)
             Color.black.opacity(0.45)
         }
+        .frame(width: size.width, height: size.height)
         .ignoresSafeArea()
         .clipped()
         .accessibilityHidden(true)
