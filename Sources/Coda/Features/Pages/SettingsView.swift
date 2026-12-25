@@ -8,6 +8,10 @@ enum SettingsPage: Hashable {
     #if os(macOS)
     case shortcuts
     #endif
+    #if os(iOS)
+    /// Player presentation style (original / NetEase vinyl), iPhone only.
+    case playerInterface
+    #endif
     case autoMix
     case customSources
     case plugins
@@ -47,6 +51,7 @@ struct SettingsView: View {
                 SettingsPageLink(page: .shortcuts, title: "快捷键", systemImage: "keyboard")
                 #else
                 SettingsPageLink(page: .general, title: "通用", systemImage: "gearshape")
+                PlayerInterfaceSettingsLink()
                 #endif
                 AutoMixSettingsLink()
             }
@@ -83,6 +88,9 @@ struct SettingsPageView: View {
         case .general: GeneralSettingsPage()
         #if os(macOS)
         case .shortcuts: ShortcutSettingsView()
+        #endif
+        #if os(iOS)
+        case .playerInterface: PlayerInterfaceSettingsPage()
         #endif
         case .autoMix: AutoMixSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
@@ -132,6 +140,93 @@ private struct AutoMixSettingsLink: View {
         }
     }
 }
+
+#if os(iOS)
+private struct PlayerInterfaceSettingsLink: View {
+    @AppStorage(PlayerInterfaceStyle.storageKey)
+    private var styleRaw = PlayerInterfaceStyle.original.rawValue
+
+    var body: some View {
+        SettingsPageLink(page: .playerInterface, title: "播放界面", systemImage: "opticaldisc") {
+            Text(PlayerInterfaceStyle(rawValue: styleRaw)?.title ?? PlayerInterfaceStyle.original.title)
+        }
+    }
+}
+
+/// Pick the full-screen player presentation. Saved at once; the next time
+/// the player opens it uses the chosen style.
+private struct PlayerInterfaceSettingsPage: View {
+    @AppStorage(PlayerInterfaceStyle.storageKey)
+    private var styleRaw = PlayerInterfaceStyle.original.rawValue
+
+    var body: some View {
+        SettingsPageForm {
+            Section {
+                ForEach(PlayerInterfaceStyle.allCases) { style in
+                    Button {
+                        styleRaw = style.rawValue
+                    } label: {
+                        HStack(spacing: 14) {
+                            preview(for: style)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(style.title)
+                                    .foregroundStyle(.primary)
+                                Text(style.detail)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if styleRaw == style.rawValue {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(styleRaw == style.rawValue ? [.isSelected] : [])
+                }
+            } footer: {
+                Text("只影响 iPhone 上的全屏播放页；迷你播放条和后台播放不变。下次打开播放页生效。")
+            }
+        }
+        .settingsPageTitle("播放界面")
+    }
+
+    /// Schematic thumbnails, drawn — not screenshots.
+    @ViewBuilder
+    private func preview(for style: PlayerInterfaceStyle) -> some View {
+        switch style {
+        case .original:
+            VStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(LinearGradient(colors: [.gray.opacity(0.55), .gray.opacity(0.3)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 34, height: 34)
+                Capsule().fill(.secondary.opacity(0.5)).frame(width: 30, height: 3)
+                Capsule().fill(.secondary.opacity(0.3)).frame(width: 22, height: 3)
+            }
+            .frame(width: 44, height: 52)
+        case .netease:
+            ZStack(alignment: .topTrailing) {
+                ZStack {
+                    Circle().fill(Color(red: 0.1, green: 0.1, blue: 0.11))
+                    Circle().fill(.gray.opacity(0.65)).frame(width: 24, height: 24)
+                    Circle().fill(.white).frame(width: 5, height: 5)
+                }
+                .frame(width: 42, height: 42)
+                Capsule()
+                    .fill(.secondary)
+                    .frame(width: 3, height: 24)
+                    .rotationEffect(.degrees(24), anchor: .top)
+                    .offset(x: -2, y: -4)
+            }
+            .frame(width: 44, height: 52)
+        }
+    }
+}
+#endif
 
 /// Flags a sync problem, or plugins waiting for approval, that only the page itself can resolve.
 private struct SyncSettingsLink: View {

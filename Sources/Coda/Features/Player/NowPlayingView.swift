@@ -81,41 +81,31 @@ struct NowPlayingView: View {
     @State private var iPadPanel: IPadPanel = .lyrics
     @State private var iPadComments: SongCommentsStore?
     @State private var playlistTrack: Track?
+    /// Settings → 播放界面. Original unless the user picked the NetEase
+    /// vinyl presentation (iPhone only; iPad and Mac keep the original).
+    @AppStorage(PlayerInterfaceStyle.storageKey)
+    private var interfaceStyleRaw = PlayerInterfaceStyle.original.rawValue
+
+    private var usesNetEaseStyle: Bool {
+        #if os(iOS)
+        interfaceStyleRaw == PlayerInterfaceStyle.netease.rawValue
+            && UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                #if os(iOS)
-                NowPlayingTouchShield()
-                    .ignoresSafeArea()
-                #endif
-                backdrop(size: geo.size)
-
-                #if os(iOS)
-                if usesPortraitLayout(size: geo.size) {
-                    portraitLayout(size: geo.size)
-                } else {
-                    regularLayout(size: geo.size)
-                }
-                #else
-                if geo.size.width < WindowLayout.singleColumnPlayerWidth {
-                    compactLayout(size: geo.size)
-                } else {
-                    regularLayout(size: geo.size)
-                }
-                #endif
+        Group {
+            #if os(iOS)
+            if usesNetEaseStyle {
+                NetEaseNowPlayingView(onOpenDestination: openTrackDestination, onClose: close)
+            } else {
+                originalContent
             }
-            // Pin to the screen width so an intrinsically-wide child can never
-            // stretch the ZStack and push the corner overlays off-screen.
-            .frame(width: geo.size.width)
-            .environment(\.playlistPanelSelected, playlistTrack != nil)
-            #if os(macOS)
-            .overlay(alignment: .top) {
-                DesktopPlayerHandle(close: close)
-                    .padding(.top, NowPlayingSplitGeometry.verticalInset(height: geo.size.height))
-            }
+            #else
+            originalContent
             #endif
-
         }
         #if os(iOS)
         // The iPad player is an overlay. A preferredColorScheme would escape
@@ -155,6 +145,44 @@ struct NowPlayingView: View {
             close()
         }
         #endif
+    }
+
+    /// The original presentation, unchanged.
+    private var originalContent: some View {
+        GeometryReader { geo in
+            ZStack {
+                #if os(iOS)
+                NowPlayingTouchShield()
+                    .ignoresSafeArea()
+                #endif
+                backdrop(size: geo.size)
+
+                #if os(iOS)
+                if usesPortraitLayout(size: geo.size) {
+                    portraitLayout(size: geo.size)
+                } else {
+                    regularLayout(size: geo.size)
+                }
+                #else
+                if geo.size.width < WindowLayout.singleColumnPlayerWidth {
+                    compactLayout(size: geo.size)
+                } else {
+                    regularLayout(size: geo.size)
+                }
+                #endif
+            }
+            // Pin to the screen width so an intrinsically-wide child can never
+            // stretch the ZStack and push the corner overlays off-screen.
+            .frame(width: geo.size.width)
+            .environment(\.playlistPanelSelected, playlistTrack != nil)
+            #if os(macOS)
+            .overlay(alignment: .top) {
+                DesktopPlayerHandle(close: close)
+                    .padding(.top, NowPlayingSplitGeometry.verticalInset(height: geo.size.height))
+            }
+            #endif
+
+        }
     }
 
     private var hasLyricsColumn: Bool {
