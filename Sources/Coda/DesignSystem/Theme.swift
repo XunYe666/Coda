@@ -8,7 +8,7 @@ enum Theme {
     static let accentDeep = Color(red: 0.788, green: 0.161, blue: 0.161) // #C92929
 
     /// Shared translucent surface for the iPad navigation and playback bars.
-    static let barMaterial: Material = .regular
+    static let barMaterial: Material = .ultraThinMaterial
 
     enum LikedMusic {
         static func background(_ scheme: ColorScheme) -> Color {
@@ -302,13 +302,13 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
         content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         #elseif os(macOS)
         if #available(macOS 26.0, *) {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+            content.glassEffect(interactive ? .clear.interactive() : .clear, in: shape)
         } else {
             content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         }
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+            content.glassEffect(interactive ? .clear.interactive() : .clear, in: shape)
         } else {
             content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         }

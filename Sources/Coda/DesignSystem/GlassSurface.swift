@@ -7,10 +7,10 @@ import AppKit
 /// Native Liquid Glass owns its lighting on OS 26+. Older systems use a live
 /// backdrop material with a translucent face and directional edge highlights.
 enum GlassSurfaceStyle {
-    static let lightFaceOpacity = 0.10
-    static let darkFaceOpacity = 0.14
-    static let lightHighlightOpacity = 0.58
-    static let darkHighlightOpacity = 0.28
+    static let lightFaceOpacity = 0.03
+    static let darkFaceOpacity = 0.05
+    static let lightHighlightOpacity = 0.80
+    static let darkHighlightOpacity = 0.45
 
     static func faceOpacity(dark: Bool) -> Double {
         dark ? darkFaceOpacity : lightFaceOpacity
@@ -39,8 +39,8 @@ struct LegacyGlassBackground<S: Shape>: View {
             }
             .overlay {
                 shape.fill(LinearGradient(
-                    colors: [.white.opacity(dark ? 0.07 : 0.18), .white.opacity(0.01),
-                             .black.opacity(dark ? 0.06 : 0.02)],
+                    colors: [.white.opacity(dark ? 0.04 : 0.10), .white.opacity(0.0),
+                             .black.opacity(dark ? 0.03 : 0.01)],
                     startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             .overlay { spotlight(dark: dark) }

@@ -304,7 +304,7 @@ private struct CloudList: View {
                     ProgressView().controlSize(.small)
                     Text("正在上传音乐到\(uploadingProvider.name)，请保持应用打开…").font(Theme.Typography.caption)
                 }
-                .padding().background(.regularMaterial, in: Capsule())
+                .padding().background(.ultraThinMaterial, in: Capsule())
                 .padding(.bottom, 90)
             }
         }
