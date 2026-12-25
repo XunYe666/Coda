@@ -809,6 +809,9 @@ public struct IOSMainWindow: View {
     @StateObject private var toasts = ToastCenter.shared
     @StateObject private var updater = IOSUpdater.shared
     @StateObject private var artworkStore = NowPlayingArtworkStore()
+    /// Observed so a font change rebuilds the content tree (paths and tab
+    /// state live in this struct, above the `.id`, and survive it).
+    @ObservedObject private var fontManager = FontManager.shared
     @State private var pendingPlayerDestination: (() -> Void)?
     @State private var destinationRouter = DestinationRouter()
     @State private var loginRouter = ActionRouter()
@@ -846,7 +849,10 @@ public struct IOSMainWindow: View {
     @State private var libraryPath: [Destination] = []
     @State private var iPadPath: [Destination] = []
 
-    public init() {}
+    public init() {
+        // Register imported fonts before the first frame renders.
+        _ = FontManager.shared
+    }
 
     private static func applyWindowStyle(_ appearance: AppAppearance) {
         let style: UIUserInterfaceStyle = switch appearance {
@@ -861,6 +867,8 @@ public struct IOSMainWindow: View {
 
     public var body: some View {
         presentationRoot
+            .id(fontManager.selectedFamily)
+            .appFontEnvironment()
             .environment(\.nowPlayingTransitionNamespace, nowPlayingTransition)
             .modifier(PlayerChromeGate { showsNowPlaying in
                 OfflinePlaybackAlert(player: player, onDownloads: { openDestination(.downloaded) }, enabled: !showsNowPlaying)

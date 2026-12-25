@@ -136,7 +136,7 @@ struct ListeningReportView: View {
                 HStack(spacing: Theme.Spacing.small) {
                     stepButton("chevron.backward", label: "上一个", enabled: offset < oldestOffset) { offset += 1 }
                     Text(periodLabel)
-                        .font(.headline)
+                        .font(.appText(.headline))
                         .monospacedDigit()
                         .frame(minWidth: 120)
                         .contentTransition(.numericText())
@@ -144,7 +144,7 @@ struct ListeningReportView: View {
                     Spacer(minLength: 0)
                     if offset > 0 {
                         Button("回到现在") { offset = 0 }
-                            .font(.subheadline.weight(.medium))
+                            .font(.appText(.subheadline, weight: .medium))
                             .foregroundStyle(Theme.accent)
                             .buttonStyle(.plain)
                     }
@@ -185,7 +185,7 @@ struct ListeningReportView: View {
             withAnimation(AppAnimation.standard) { action() }
         } label: {
             Image(systemName: icon)
-                .font(.subheadline.weight(.semibold))
+                .font(.appText(.subheadline, weight: .semibold))
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(.quaternary.opacity(0.6)))
                 .contentShape(Circle())
@@ -208,7 +208,7 @@ struct ListeningReportView: View {
                     player.play(tracks: songs.map(\.track), source: .none)
                 } label: {
                     Label("播放", systemImage: "play.fill")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.appText(.subheadline, weight: .semibold))
                         .padding(.horizontal, 14)
                         .frame(height: 32)
                         .background(Capsule().fill(Theme.accent.opacity(0.14)))
@@ -250,7 +250,7 @@ struct ListeningReportView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.artist, style: .continuous))
                                 .overlay(alignment: .bottomTrailing) {
                                     Text("\(index + 1)")
-                                        .font(.caption2.weight(.bold))
+                                        .font(.appText(.caption2, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(.white)
                                         .frame(width: 22, height: 22)
@@ -258,10 +258,10 @@ struct ListeningReportView: View {
                                         .overlay(Circle().stroke(.background, lineWidth: 2))
                                 }
                             Text(artist.name)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.appText(.subheadline, weight: .semibold))
                                 .lineLimit(1)
                             Text("\(artist.plays) 次 · \(ListeningReport.durationText(artist.seconds))")
-                                .font(.caption)
+                                .font(.appText(.caption))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
@@ -276,7 +276,7 @@ struct ListeningReportView: View {
         Text(log.devices.count > 1
              ? "统计包含已同步的设备。播放满 30 秒（短歌曲为一半）计为一次播放。"
              : "仅统计在本机播放的歌曲。播放满 30 秒（短歌曲为一半）计为一次播放。")
-            .font(.caption)
+            .font(.appText(.caption))
             .foregroundStyle(.tertiary)
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)
@@ -300,7 +300,7 @@ private struct ReportIconLabel: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(.body.weight(.semibold))
+            .font(.appText(.body, weight: .semibold))
             .frame(width: 40, height: 40)
             #if os(macOS)
             .compatGlass(in: Circle())
@@ -346,16 +346,16 @@ private struct ListeningReportHero: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                     Text(label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.appText(.subheadline, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.75))
                     Text("共听歌")
-                        .font(.headline)
+                        .font(.appText(.headline))
                         .foregroundStyle(.white.opacity(0.9))
                 }
                 Spacer()
                 if let type = report.listenerType {
                     Label(type.title, systemImage: "sparkles")
-                        .font(.caption.weight(.semibold))
+                        .font(.appText(.caption, weight: .semibold))
                         .padding(.horizontal, 10)
                         .frame(height: 26)
                         .background(Capsule().fill(.white.opacity(0.18)))
@@ -364,19 +364,19 @@ private struct ListeningReportHero: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(report.minutes)")
-                    .font(.system(size: 64, weight: .heavy, design: .rounded))
+                    .font(.app(size: 64, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text("分钟")
-                    .font(.title3.weight(.semibold))
+                    .font(.appText(.title3, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
             }
             .foregroundStyle(.white)
             if let dailyMinutes {
                 Text("约 \(ListeningReport.durationText(report.totalSeconds)) · 听歌的日子平均每天 \(dailyMinutes) 分钟")
-                    .font(.subheadline)
+                    .font(.appText(.subheadline))
                     .foregroundStyle(.white.opacity(0.8))
             }
             HStack(spacing: 0) {
@@ -389,12 +389,12 @@ private struct ListeningReportHero: View {
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.12)))
             if report.longestStreak > 1 {
                 Label("最长连续听歌 \(report.longestStreak) 天", systemImage: "flame.fill")
-                    .font(.footnote.weight(.semibold))
+                    .font(.appText(.footnote, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
             }
             Button(action: share) {
                 Label("生成分享卡片", systemImage: "square.and.arrow.up")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.appText(.subheadline, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .background(Capsule().fill(.white))
@@ -412,12 +412,12 @@ private struct ListeningReportHero: View {
     private func stat(_ value: String, _ title: LocalizedStringKey) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.title3.weight(.bold))
+                .font(.appText(.title3, weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(title)
-                .font(.caption)
+                .font(.appText(.caption))
                 .foregroundStyle(.white.opacity(0.75))
         }
         .foregroundStyle(.white)
@@ -467,7 +467,7 @@ private struct ReportSongRow: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.control) {
             Text("\(rank)")
-                .font(.system(size: featured ? 22 : 16, weight: .bold, design: .rounded))
+                .font(.app(size: featured ? 22 : 16, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(rank <= 3 ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
                 .frame(width: 28)
@@ -477,7 +477,7 @@ private struct ReportSongRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 if featured {
                     Text("最爱单曲")
-                        .font(.caption2.weight(.bold))
+                        .font(.appText(.caption2, weight: .bold))
                         .foregroundStyle(Theme.accent)
                 }
                 Text(song.track.name)
@@ -491,10 +491,10 @@ private struct ReportSongRow: View {
             Spacer(minLength: Theme.Spacing.small)
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(song.plays) 次")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.appText(.subheadline, weight: .semibold))
                     .monospacedDigit()
                 Text(ListeningReport.durationText(song.seconds))
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .foregroundStyle(.secondary)
             }
         }
@@ -525,12 +525,12 @@ private struct ListeningTrendCard: View {
                     if let peak = report.peakDay {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text("听得最多的一天")
-                                .font(.subheadline)
+                                .font(.appText(.subheadline))
                                 .foregroundStyle(.secondary)
                             Text(peak.date.formatted(.dateTime.month().day()))
-                                .font(.subheadline.weight(.semibold))
+                                .font(.appText(.subheadline, weight: .semibold))
                             Text(ListeningReport.durationText(peak.seconds))
-                                .font(.subheadline.weight(.semibold))
+                                .font(.appText(.subheadline, weight: .semibold))
                                 .foregroundStyle(Theme.accent)
                         }
                     }
@@ -555,7 +555,7 @@ private struct ListeningTrendCard: View {
                     }
                     .frame(height: 180)
                     Text("单位：分钟")
-                        .font(.caption2)
+                        .font(.appText(.caption2))
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -591,13 +591,13 @@ private struct ListeningHoursCard: View {
                     if let type = report.listenerType {
                         HStack(spacing: Theme.Spacing.control) {
                             Image(systemName: icon)
-                                .font(.title2)
+                                .font(.appText(.title2))
                                 .foregroundStyle(Theme.accent)
                                 .frame(width: 44, height: 44)
                                 .background(Circle().fill(Theme.accent.opacity(0.12)))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(type.title).font(.headline)
-                                Text(type.detail).font(.subheadline).foregroundStyle(.secondary)
+                                Text(type.title).font(.appText(.headline))
+                                Text(type.detail).font(.appText(.subheadline)).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -642,7 +642,7 @@ private struct HourBars: View {
                 }
                 Text("24时")
             }
-            .font(.caption2)
+            .font(.appText(.caption2))
             .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -676,9 +676,9 @@ private struct ListeningProvidersCard: View {
                         ForEach(report.providers) { share in
                             HStack(spacing: Theme.Spacing.small) {
                                 Circle().fill(share.provider.palette[0]).frame(width: 10, height: 10)
-                                Text(share.provider.shortName).font(.subheadline.weight(.medium))
+                                Text(share.provider.shortName).font(.appText(.subheadline, weight: .medium))
                                 Text("\(Int((share.seconds / total * 100).rounded()))%")
-                                    .font(.subheadline)
+                                    .font(.appText(.subheadline))
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
                             }

@@ -128,7 +128,7 @@ struct LyricsPanel: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                 if settings.lyricsAnnotation == .romaji, let romaji = line.romaji {
                     Text(romaji)
-                        .font(.system(size: isActive ? 12 : 11))
+                        .font(.app(size: isActive ? 12 : 11))
                         .foregroundStyle(isActive ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                 }
                 LyricText(
@@ -141,7 +141,7 @@ struct LyricsPanel: View {
                 )
                 if settings.showLyricsTranslation, let translation = line.translation {
                     Text(translation)
-                        .font(.system(size: isActive ? 13 : 12))
+                        .font(.app(size: isActive ? 13 : 12))
                         .foregroundStyle(isActive ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                 }
             }

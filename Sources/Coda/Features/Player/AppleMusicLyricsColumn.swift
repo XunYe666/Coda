@@ -851,7 +851,7 @@ private struct AppleMusicLyricRow: View, Equatable {
         // Match iOS Callout and Title 3 at the default text size.
         let size: CGFloat = showsRomanization ? 16 : 20
         #endif
-        return .system(size: size, weight: .bold)
+        return .app(size: size, weight: .bold)
     }
 
     private var annotationColor: Color {

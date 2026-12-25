@@ -186,7 +186,7 @@ struct TabBarItemLabel: View {
             }
             if let title {
                 title
-                    .font(.system(size: metrics.titleSize, weight: .semibold))
+                    .font(.app(size: metrics.titleSize, weight: .semibold))
                     .lineLimit(1)
             }
         }
@@ -305,14 +305,14 @@ struct IOSMiniPlayerBar: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.appText(.subheadline, weight: .semibold))
                     .foregroundStyle(ink ?? .primary)
                     .lineLimit(1)
 
                 // The compact inline accessory has room for the title only.
                 if !presentation.isInline {
                     Text(player.currentTrack?.artistNames ?? "Coda")
-                        .font(.caption)
+                        .font(.appText(.caption))
                         .foregroundStyle(ink.map { $0.opacity(0.6) } ?? .secondary)
                         .lineLimit(1)
                 }

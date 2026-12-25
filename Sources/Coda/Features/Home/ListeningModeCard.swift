@@ -74,7 +74,7 @@ struct ListeningModeCard: View, Equatable {
                 .frame(width: side, height: side, alignment: .topLeading)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 14 * scale, weight: .semibold))
+                .font(.app(size: 14 * scale, weight: .semibold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.leading)

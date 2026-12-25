@@ -89,7 +89,7 @@ struct LibraryAccountHeader: View {
                 HStack(spacing: 6) {
                     PlatformMark(provider: provider, size: 16)
                     Text(provider.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.app(size: 13, weight: .medium))
                         .lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
@@ -99,7 +99,7 @@ struct LibraryAccountHeader: View {
                         .frame(width: 16, height: 16)
                         .accessibilityHidden(true)
                     Text(verbatim: "Coda")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.app(size: 13, weight: .medium))
                         .lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
@@ -113,14 +113,14 @@ struct LibraryAccountHeader: View {
     private var nameLine: some View {
         if let first = entries.first {
             Text(first.nickname)
-                .font(.system(size: 22, weight: .bold))
+                .font(.app(size: 22, weight: .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .truncationMode(.tail)
         } else {
             Button(action: onLogin) {
                 Text("登录 Coda")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.app(size: 20, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -287,7 +287,7 @@ private struct LibraryShortcutCapsuleLabel: View {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.app(size: 14, weight: .semibold))
                 .lineLimit(1)
         }
         .padding(.horizontal, 16)
@@ -431,11 +431,11 @@ struct NetEaseMineHeader: View {
             ForEach(Array(stats.enumerated()), id: \.offset) { _, part in
                 HStack(spacing: 4) {
                     Text(part.0)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.app(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                     if !part.1.isEmpty {
                         Text(part.1)
-                            .font(.system(size: 13))
+                            .font(.app(size: 13))
                             .foregroundStyle(.white.opacity(0.75))
                     }
                 }
@@ -475,14 +475,14 @@ struct NetEaseMineHeader: View {
     private var nameLine: some View {
         if let first {
             Text(first.nickname)
-                .font(.system(size: 20, weight: .bold))
+                .font(.app(size: 20, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         } else {
             Button(action: onLogin) {
                 Text("登录 Coda")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.app(size: 20, weight: .bold))
                     .foregroundStyle(.white)
                     .contentShape(Rectangle())
             }
@@ -507,7 +507,7 @@ struct NetEaseMineHeader: View {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 14))
+                    .font(.app(size: 14))
                     .lineLimit(1)
             }
             .foregroundStyle(.white)

@@ -90,7 +90,7 @@ struct LyricText: View {
             .accessibilityRepresentation { Text(line.text.isEmpty ? "♪" : line.text) }
         } else {
             Text(line.text.isEmpty ? "♪" : line.text)
-                .font(.system(size: size, weight: weight, design: rounded ? .rounded : .default))
+                .font(.app(size: size, weight: weight, design: rounded ? .rounded : .default))
                 .foregroundStyle(color)
         }
     }

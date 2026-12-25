@@ -222,7 +222,7 @@ struct PlaylistSearchBar: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.small) {
             Image(systemName: "magnifyingglass")
-                .font(.title3)
+                .font(.appText(.title3))
                 .foregroundStyle(.secondary)
             PlaylistInlineSearchField(text: $text, isFocused: $isFocused,
                                       placeholder: placeholder)
@@ -232,7 +232,7 @@ struct PlaylistSearchBar: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.body)
+                        .font(.appText(.body))
                         .foregroundStyle(.secondary)
                         .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
@@ -467,7 +467,7 @@ struct PlaylistPrimaryActions<More: View>: View {
                             CollectionStarIcon(isSelected: isSaved)
                         }
                     }
-                        .font(.title2.weight(.semibold))
+                        .font(.appText(.title2, weight: .semibold))
                         .frame(width: PlaylistActionMetrics.height, height: PlaylistActionMetrics.height)
                         .compatGlass(interactive: true, in: Circle())
                         // The legacy glass background does not participate in hit testing.
@@ -522,7 +522,7 @@ struct PlaylistMoreLabel: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(.title2.weight(.semibold))
+            .font(.appText(.title2, weight: .semibold))
             .frame(width: PlaylistActionMetrics.height, height: PlaylistActionMetrics.height)
             #if os(macOS)
             // Let Menu own mouse tracking across the whole visible control.
@@ -576,7 +576,7 @@ struct HistorySourceMenu: View {
         if let selection {
             PlatformMark(provider: selection, size: 24)
         } else {
-            Image(systemName: allIcon).font(.title2.weight(.semibold))
+            Image(systemName: allIcon).font(.appText(.title2, weight: .semibold))
         }
     }
 }

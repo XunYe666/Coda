@@ -478,7 +478,7 @@ private struct IPadDestinationBackButton: View {
             else { dismiss() }
         } label: {
             Image(systemName: "chevron.backward")
-                .font(.body.weight(.semibold))
+                .font(.appText(.body, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -764,7 +764,7 @@ private struct DesktopDestinationBackButton: View {
     var body: some View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.backward")
-                .font(.body.weight(.semibold))
+                .font(.appText(.body, weight: .semibold))
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }

@@ -505,7 +505,7 @@ struct PlatformLoginPanel: View {
                 } label: {
                     VStack(spacing: 4) {
                         PlatformMark(provider: item, size: 22)
-                        Text(Self.shortName(item)).font(.caption2.weight(selected ? .semibold : .regular)).lineLimit(1)
+                        Text(Self.shortName(item)).font(.appText(.caption2, weight: selected ? .semibold : .regular)).lineLimit(1)
                     }
                     .foregroundStyle(selected ? Theme.accent : .secondary)
                     .frame(maxWidth: .infinity)

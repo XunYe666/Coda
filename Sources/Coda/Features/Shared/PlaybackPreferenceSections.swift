@@ -88,7 +88,7 @@ private struct QualitySliderRow: View {
                 Label(title, systemImage: metered ? "antenna.radiowaves.left.and.right" : "wifi")
                 if isActive {
                     Text("当前网络")
-                        .font(.caption2.weight(.semibold))
+                        .font(.appText(.caption2, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Theme.accent.opacity(0.12), in: Capsule())
@@ -112,7 +112,7 @@ private struct QualitySliderRow: View {
             HStack(spacing: 0) {
                 ForEach(Array(Self.levels.enumerated()), id: \.offset) { index, level in
                     Text(level.title)
-                        .font(.caption2)
+                        .font(.appText(.caption2))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(level == shown ? .primary : .secondary)

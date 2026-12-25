@@ -151,13 +151,13 @@ struct NetEaseNowPlayingView: View {
 
             VStack(spacing: 3) {
                 Text(track?.name ?? "")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.app(size: 17, weight: .bold))
                     .lineLimit(1)
                 if let track {
                     HStack(spacing: 2) {
                         NowPlayingTrackDestinationLinks(
                             track: track,
-                            font: .system(size: 13),
+                            font: .app(size: 13),
                             color: .white.opacity(0.75),
                             onOpenDestination: onOpenDestination
                         )
@@ -313,7 +313,7 @@ struct NetEaseNowPlayingView: View {
             return text.isEmpty ? nil : text
         }
         return Text(line ?? "点唱片看歌词")
-            .font(.system(size: 15))
+            .font(.app(size: 15))
             .foregroundStyle(.white.opacity(line == nil ? 0.45 : 0.92))
             .lineLimit(1)
             .frame(maxWidth: .infinity)

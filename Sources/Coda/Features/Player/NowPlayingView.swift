@@ -894,7 +894,7 @@ struct NowPlayingView: View {
                 Image(systemName: "quote.bubble")
                     .font(.system(size: 32, weight: .light))
                 Text("暂无歌词")
-                    .font(.subheadline)
+                    .font(.appText(.subheadline))
             }
             .foregroundStyle(.white.opacity(0.5))
         }
@@ -1374,7 +1374,7 @@ struct NowPlayingView: View {
                     .font(.system(size: 36, weight: .light))
                     .foregroundStyle(.white.opacity(0.4))
                 Text("纯音乐，请欣赏")
-                    .font(.system(size: 15))
+                    .font(.app(size: 15))
                     .foregroundStyle(.white.opacity(0.6))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1522,12 +1522,12 @@ private struct NowPlayingTrackInfoRow: View {
     var onAddToPlaylist: (() -> Void)? = nil
 
     private var titleFont: Font {
-        if let metadataScale { return .system(size: 17 * metadataScale, weight: .semibold) }
+        if let metadataScale { return .app(size: 17 * metadataScale, weight: .semibold) }
         return usesPortraitHeaderSizing ? .title3.weight(.semibold) : (largeMetadata ? Theme.Typography.cardTitle : Theme.Typography.trackTitle)
     }
 
     private var subtitleFont: Font {
-        if let metadataScale { return .system(size: 15 * metadataScale) }
+        if let metadataScale { return .app(size: 15 * metadataScale) }
         return usesPortraitHeaderSizing ? .title3 : Theme.Typography.secondary
     }
 
@@ -1686,8 +1686,8 @@ struct NowPlayingTrackMoreMenu: View {
         let side = compactButtonSize ?? (usesPortraitStyle ? 40 : 44)
         return Image(systemName: "ellipsis")
             .font(compactButtonSize != nil
-                  ? .system(size: 16.5, weight: .semibold)
-                  : (usesPortraitStyle ? .title3.weight(.semibold) : .system(size: 22, weight: .medium)))
+                  ? .app(size: 16.5, weight: .semibold)
+                  : (usesPortraitStyle ? .title3.weight(.semibold) : .app(size: 22, weight: .medium)))
             .foregroundStyle(tint)
             .frame(width: side, height: side)
             .contentShape(Circle())
@@ -1808,7 +1808,7 @@ struct NowPlayingTrackMoreMenu: View {
         #else
         VStack(alignment: .leading, spacing: 10) {
             Text("歌词时间调节")
-                .font(.caption)
+                .font(.appText(.caption))
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 timingButton("-0.2s", symbol: "arrow.left") {
@@ -1835,7 +1835,7 @@ struct NowPlayingTrackMoreMenu: View {
                     .font(.system(size: 21, weight: .medium))
                     .frame(height: 25)
                 Text(title)
-                    .font(.system(size: 11))
+                    .font(.app(size: 11))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
@@ -1878,7 +1878,7 @@ struct NowPlayingTrackMoreMenu: View {
     private func lyricsTimingLabel(_ title: String, image: String) -> some View {
         Label {
             Text(title)
-                .font(.system(size: 12))
+                .font(.app(size: 12))
         } icon: {
             Image(image)
                 .renderingMode(.template)

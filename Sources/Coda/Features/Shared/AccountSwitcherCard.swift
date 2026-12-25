@@ -62,7 +62,7 @@ struct SwitcherCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     PlatformMark(provider: identity.provider, size: 16)
-                    Text(identity.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                    Text(identity.title).font(.app(size: 14, weight: .bold)).lineLimit(1)
                 }
                 HStack(spacing: 5) {
                     if !identity.isGuest {
@@ -71,7 +71,7 @@ struct SwitcherCard: View {
                             .padding(2)
                             .background(.white, in: Circle())
                     }
-                    Text(subtitle).font(.system(size: 12)).opacity(0.95).lineLimit(1)
+                    Text(subtitle).font(.app(size: 12)).opacity(0.95).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -114,7 +114,7 @@ struct SwitcherCard: View {
             CachedAsyncImage(url: identity.avatarURL.flatMap { $0.isEmpty ? nil : URL(string: $0) }) {
                 ZStack {
                     Circle().fill(.white.opacity(0.25))
-                    Text(String(identity.nickname.prefix(1))).font(.system(size: 16, weight: .semibold))
+                    Text(String(identity.nickname.prefix(1))).font(.app(size: 16, weight: .semibold))
                 }
             }
             .frame(width: Self.avatarSize, height: Self.avatarSize)

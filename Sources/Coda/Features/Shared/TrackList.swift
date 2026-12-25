@@ -209,7 +209,7 @@ struct TrackRow: View {
                     if showsPlatformMarks { PlatformMarkRow(providers: versions.map(\.provider), size: 14) }
                     if showsAlbumSubtitle, track.fee == 1 {
                         Text("VIP")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.app(size: 9, weight: .semibold))
                             .foregroundStyle(Color(red: 0.925, green: 0.255, blue: 0.255))
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -235,7 +235,7 @@ struct TrackRow: View {
                         openDestination(.album(track.album.id))
                     } label: {
                         Text(track.album.name)
-                            .font(.system(size: 12))
+                            .font(.app(size: 12))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -244,7 +244,7 @@ struct TrackRow: View {
                     .frame(maxWidth: 220, alignment: .leading)
                 } else {
                     Text(track.album.name)
-                        .font(.system(size: 12))
+                        .font(.app(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(maxWidth: 220, alignment: .leading)
@@ -253,7 +253,7 @@ struct TrackRow: View {
 
             if let reason = playability.reason, !isOffline {
                 Text(reason)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.app(size: 10, weight: .medium))
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -444,7 +444,7 @@ struct TrackRow: View {
                 .buttonStyle(.pressable)
             } else {
                 Text(String(index))
-                    .font(.system(size: 12).monospacedDigit())
+                    .font(.app(size: 12).monospacedDigit())
                     .foregroundStyle(highlightsTopRanks && index <= 3 ? AnyShapeStyle(Color.red) : (style == .likedMusic ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary)))
             }
         }
@@ -458,7 +458,7 @@ struct TrackRow: View {
         guard let subtitle = track.subtitle, !subtitle.isEmpty, !isCompact else { return title }
         // One text run truncates once, after giving the main title its full width.
         return title + Text("  (\(subtitle))")
-            .font(.system(size: 12))
+            .font(.app(size: 12))
             .foregroundColor(Color.secondary.opacity(0.6))
     }
 
@@ -486,7 +486,7 @@ struct TrackRow: View {
                     } else {
                         VStack(alignment: .center, spacing: 3) {
                             Text(String(chartRank))
-                                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                                .font(.app(size: 13, weight: .medium).monospacedDigit())
                                 .foregroundStyle(chartRank <= 3 ? Color.red : Color.secondary)
                             chartMovement(rank: chartRank)
                         }
@@ -544,14 +544,14 @@ struct TrackRow: View {
                         .font(.system(size: 7))
                 }
                 Text("\(abs(ratio).formatted(.number.precision(.fractionLength(0...1))))%")
-                    .font(.system(size: 10).monospacedDigit())
+                    .font(.app(size: 10).monospacedDigit())
             }
             .foregroundStyle(ratio > 0 ? Color.red : ratio < 0 ? Color.green : Color.secondary)
             .accessibilityLabel("涨跌幅 \(ratio.formatted())%")
         } else if let previousChartRank {
             if previousChartRank <= 0 {
                 Text("NEW")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.app(size: 9, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel("新上榜")
             } else {
@@ -562,14 +562,14 @@ struct TrackRow: View {
                             .font(.system(size: 7))
                     }
                     Text(change == 0 ? "—" : String(abs(change)))
-                        .font(.system(size: 10).monospacedDigit())
+                        .font(.app(size: 10).monospacedDigit())
                 }
                 .foregroundStyle(change > 0 ? Color.red : change < 0 ? Color.green : Color.secondary)
                 .accessibilityLabel(change == 0 ? "排名不变" : "\(change > 0 ? "上升" : "下降") \(abs(change)) 名")
             }
         } else {
             Text("—")
-                .font(.system(size: 10))
+                .font(.app(size: 10))
                 .foregroundStyle(.tertiary)
                 .accessibilityLabel("暂无排名变化数据")
         }

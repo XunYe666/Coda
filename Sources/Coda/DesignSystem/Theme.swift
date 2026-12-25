@@ -69,27 +69,29 @@ enum Theme {
 
     /// iOS follows Dynamic Type; desktop keeps a denser reading rhythm.
     /// Symbol sizes and lyric typography are intentionally separate roles.
+    /// Computed so an imported font (see FontManager) takes over every role;
+    /// with no custom font these are the system fonts they always were.
     enum Typography {
         #if os(iOS)
-        static let pageTitle: Font = .largeTitle.bold()
-        static let sectionTitle: Font = .title2.weight(.semibold)
-        static let detailTitle: Font = .title2.bold()
-        static let cardTitle: Font = .headline
-        static let body: Font = .body
-        static let trackTitle: Font = .body.weight(.medium)
-        static let secondary: Font = .subheadline
-        static let caption: Font = .footnote
-        static let badge: Font = .caption2.weight(.medium)
+        static var pageTitle: Font { .appText(.largeTitle, weight: .bold) }
+        static var sectionTitle: Font { .appText(.title2, weight: .semibold) }
+        static var detailTitle: Font { .appText(.title2, weight: .bold) }
+        static var cardTitle: Font { .appText(.headline) }
+        static var body: Font { .appText(.body) }
+        static var trackTitle: Font { .appText(.body, weight: .medium) }
+        static var secondary: Font { .appText(.subheadline) }
+        static var caption: Font { .appText(.footnote) }
+        static var badge: Font { .appText(.caption2, weight: .medium) }
         #else
-        static let pageTitle: Font = .system(size: 28, weight: .bold)
-        static let sectionTitle: Font = .system(size: 22, weight: .semibold)
-        static let detailTitle: Font = .system(size: 22, weight: .bold)
-        static let cardTitle: Font = .system(size: 15, weight: .semibold)
-        static let body: Font = .system(size: 13)
-        static let trackTitle: Font = .system(size: 13, weight: .medium)
-        static let secondary: Font = .system(size: 12)
-        static let caption: Font = .system(size: 11)
-        static let badge: Font = .system(size: 10, weight: .medium)
+        static var pageTitle: Font { .app(size: 28, weight: .bold) }
+        static var sectionTitle: Font { .app(size: 22, weight: .semibold) }
+        static var detailTitle: Font { .app(size: 22, weight: .bold) }
+        static var cardTitle: Font { .app(size: 15, weight: .semibold) }
+        static var body: Font { .app(size: 13) }
+        static var trackTitle: Font { .app(size: 13, weight: .medium) }
+        static var secondary: Font { .app(size: 12) }
+        static var caption: Font { .app(size: 11) }
+        static var badge: Font { .app(size: 10, weight: .medium) }
         #endif
     }
 

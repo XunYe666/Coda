@@ -513,7 +513,7 @@ struct SearchView: View {
                 Button { applyKeyword(keyword) } label: {
                     HStack(spacing: Theme.Spacing.component) {
                         Text("\(index + 1)")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.app(size: 17, weight: .bold))
                             .foregroundStyle(index < 3 ? Theme.accent : Color.secondary)
                             .frame(width: 28)
                         Text(keyword)

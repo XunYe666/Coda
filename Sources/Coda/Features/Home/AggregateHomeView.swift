@@ -205,14 +205,14 @@ private struct AggregateFeatureCard: View, Equatable {
                         .allowsHitTesting(false)
                 }
             Text(feature.headline)
-                .font(.system(size: 14))
+                .font(.app(size: 14))
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2, reservesSpace: true)
                 .frame(width: HomeLayout.phoneCoverSize, alignment: .topLeading)
             if !feature.detail.isEmpty {
                 Text(feature.detail)
-                    .font(.system(size: 12))
+                    .font(.app(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .frame(width: HomeLayout.phoneCoverSize, alignment: .leading)
@@ -780,7 +780,7 @@ private struct NetEaseHomeHeader: View {
                     .font(Theme.Typography.caption)
                     .foregroundStyle(.white.opacity(0.85))
                 Text("今日份的歌，点开就听")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.app(size: 22, weight: .bold))
                     .foregroundStyle(.white)
                 Text("根据你的听歌喜好生成")
                     .font(Theme.Typography.secondary)
@@ -829,7 +829,7 @@ private struct NetEaseHomeHeader: View {
                     Circle().fill(Theme.accent)
                     if let glyph {
                         Text(glyph)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.app(size: 17, weight: .bold))
                             .foregroundStyle(.white)
                     } else if let systemImage {
                         Image(systemName: systemImage)

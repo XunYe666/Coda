@@ -309,7 +309,7 @@ struct CompactPlayCountLabel: View {
             Image(systemName: "headphones")
                 .font(.system(size: 10, weight: .semibold))
             Text(Formatters.playCount(count))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.app(size: 11, weight: .semibold))
                 .monospacedDigit()
         }
         .foregroundStyle(.white)
@@ -390,7 +390,7 @@ struct CoverCardBody: View {
                 .animation(AppAnimation.spring, value: isHovering)
 
             Text(title)
-                .font(compact ? .system(size: 14) : Theme.Typography.body.weight(.medium))
+                .font(compact ? .app(size: 14) : Theme.Typography.body.weight(.medium))
                 .lineLimit(2, reservesSpace: reservesTitleSpace)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
@@ -398,7 +398,7 @@ struct CoverCardBody: View {
                 .modifier(CoverCardWidth(size: flexibleWidth ? nil : size))
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(compact ? .system(size: 12) : Theme.Typography.caption)
+                    .font(compact ? .app(size: 12) : Theme.Typography.caption)
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .modifier(CoverCardWidth(size: flexibleWidth ? nil : size))

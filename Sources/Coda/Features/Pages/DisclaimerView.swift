@@ -50,19 +50,19 @@ struct DisclaimerView: View {
                             .foregroundStyle(Theme.accent)
                             .accessibilityHidden(true)
                         Text("免责声明")
-                            .font(.system(size: 28, weight: .bold))
+                            .font(.app(size: 28, weight: .bold))
                             .accessibilityAddTraits(.isHeader)
                         Text(Disclaimer.summary)
-                            .font(.subheadline)
+                            .font(.appText(.subheadline))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(Disclaimer.clauses) { clause in
                         VStack(alignment: .leading, spacing: 6) {
                             Text("\(clause.id). \(clause.title)")
-                                .font(.headline)
+                                .font(.appText(.headline))
                             Text(clause.body)
-                                .font(.callout)
+                                .font(.appText(.callout))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -95,7 +95,7 @@ struct DisclaimerView: View {
             VStack(spacing: 10) {
                 Button(action: onAgree) {
                     Text("同意并继续")
-                        .font(.body.weight(.semibold))
+                        .font(.appText(.body, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
                 }
@@ -105,7 +105,7 @@ struct DisclaimerView: View {
                     if let onDecline { onDecline() } else { showsDeclineNotice = true }
                 }
                 .buttonStyle(.plain)
-                .font(.subheadline)
+                .font(.appText(.subheadline))
                 .foregroundStyle(.secondary)
             }
         } else {
@@ -113,7 +113,7 @@ struct DisclaimerView: View {
                 dismiss()
             } label: {
                 Text("关闭")
-                    .font(.body.weight(.semibold))
+                    .font(.appText(.body, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
             }

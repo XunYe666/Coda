@@ -25,8 +25,8 @@ struct DownloadSourcePicker: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(track.name).font(.headline).lineLimit(2)
-                        Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(track.name).font(.appText(.headline)).lineLimit(2)
+                        Text(subtitle).font(.appText(.subheadline)).foregroundStyle(.secondary).lineLimit(2)
                     }
                     .padding(.vertical, 2)
                 }
@@ -95,7 +95,7 @@ struct CustomSourceSections: View {
         ForEach(search.sources) { source in
             Section {
                 if let failure = source.failure {
-                    Text(failure).font(.callout).foregroundStyle(.secondary)
+                    Text(failure).font(.appText(.callout)).foregroundStyle(.secondary)
                 } else if source.platforms.isEmpty {
                     if source.isLoading {
                         HStack(spacing: 8) {
@@ -103,7 +103,7 @@ struct CustomSourceSections: View {
                             Text("正在加载音源").foregroundStyle(.secondary)
                         }
                     } else {
-                        Text("尚未加载，查询时载入").font(.callout).foregroundStyle(.secondary)
+                        Text("尚未加载，查询时载入").font(.appText(.callout)).foregroundStyle(.secondary)
                     }
                 }
                 ForEach(source.platforms) { platform in
@@ -191,17 +191,17 @@ struct SourceOptionLabel: View {
                     Text(title).foregroundStyle(isAvailable || isLoading ? .primary : .secondary)
                     if isBest {
                         Text("最佳")
-                            .font(.caption2.weight(.semibold))
+                            .font(.appText(.caption2, weight: .semibold))
                             .foregroundStyle(Theme.accent)
                             .padding(.horizontal, 5).padding(.vertical, 1)
                             .background(Theme.accent.opacity(0.12), in: Capsule())
                     }
                 }
                 if !detail.isEmpty {
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(detail).font(.appText(.caption)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 if let warning, !warning.isEmpty {
-                    Text(warning).font(.caption).foregroundStyle(.red).lineLimit(3)
+                    Text(warning).font(.appText(.caption)).foregroundStyle(.red).lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -209,9 +209,9 @@ struct SourceOptionLabel: View {
             if isLoading {
                 ProgressView().controlSize(.small)
             } else if isCurrent {
-                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
+                Image(systemName: "checkmark").font(.appText(.body, weight: .semibold)).foregroundStyle(Theme.accent)
             } else if isAvailable {
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.appText(.caption, weight: .semibold)).foregroundStyle(.tertiary)
             }
         }
         .contentShape(Rectangle())

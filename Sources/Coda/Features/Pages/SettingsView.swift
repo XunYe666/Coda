@@ -14,6 +14,8 @@ enum SettingsPage: Hashable {
     #endif
     /// Liquid Glass concentration slider.
     case glassOpacity
+    /// Imported custom font selection.
+    case font
     case autoMix
     case customSources
     case plugins
@@ -56,6 +58,7 @@ struct SettingsView: View {
                 PlayerInterfaceSettingsLink()
                 #endif
                 GlassOpacitySettingsLink()
+                FontSettingsLink()
                 AutoMixSettingsLink()
             }
 
@@ -96,6 +99,7 @@ struct SettingsPageView: View {
         case .playerInterface: PlayerInterfaceSettingsPage()
         #endif
         case .glassOpacity: GlassOpacitySettingsPage()
+        case .font: FontSettingsPage()
         case .autoMix: AutoMixSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
         case .plugins: PluginsView()
@@ -171,14 +175,14 @@ private struct GlassOpacitySettingsPage: View {
                     }
                     HStack(spacing: 12) {
                         Text("清透")
-                            .font(.footnote)
+                            .font(.appText(.footnote))
                             .foregroundStyle(.secondary)
                         Slider(value: $glassOpacity,
                                in: GlassSurfaceStyle.opacityRange, step: 0.01)
                             .accessibilityLabel("液态玻璃浓度")
                             .accessibilityValue(GlassSurfaceStyle.percentText(glassOpacity))
                         Text("磨砂")
-                            .font(.footnote)
+                            .font(.appText(.footnote))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -206,7 +210,7 @@ private struct GlassOpacitySettingsPage: View {
                 HStack(spacing: 10) {
                     Image(systemName: "music.note")
                     Text("浮动玻璃预览")
-                        .font(.subheadline.weight(.medium))
+                        .font(.appText(.subheadline, weight: .medium))
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 44)
@@ -226,6 +230,137 @@ private struct GlassOpacitySettingsPage: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("液态玻璃预览，浓度 \(GlassSurfaceStyle.percentText(glassOpacity))")
+    }
+}
+
+private struct FontSettingsLink: View {
+    @ObservedObject private var fontManager = FontManager.shared
+
+    var body: some View {
+        SettingsPageLink(page: .font, title: "字体", systemImage: "textformat") {
+            Text(fontManager.currentFamily ?? String(localized: "系统默认"))
+                .lineLimit(1)
+        }
+    }
+}
+
+/// Import a ttf/otf/ttc and use it across the app. Switching rebuilds the
+/// interface (navigation and playback survive; scroll positions reset).
+private struct FontSettingsPage: View {
+    @ObservedObject private var fontManager = FontManager.shared
+    @StateObject private var fileImporter = FilePicker()
+    @State private var errorMessage: String?
+    @State private var pendingDeletion: ImportedFont?
+
+    var body: some View {
+        SettingsPageForm {
+            Section {
+                fontRow(title: String(localized: "系统默认"), family: nil)
+                ForEach(fontManager.fonts) { font in
+                    fontRow(title: font.family, family: font.family)
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                pendingDeletion = font
+                            } label: {
+                                Label("删除", systemImage: "trash")
+                            }
+                        }
+                }
+            } header: {
+                Text("当前字体")
+            } footer: {
+                Text("支持导入 ttf、otf、ttc 字体文件，导入后自动启用并全 App 生效；字体缺失的字自动回退系统字体。切换字体时界面会刷新一次，播放不受影响。删除已导入字体后，重启 App 才彻底卸载。")
+            }
+
+            Section {
+                Button {
+                    fileImporter.present(FontManager.contentTypes, asCopy: true) { result in
+                        switch result {
+                        case .success(let urls):
+                            guard let url = urls.first else { return }
+                            do {
+                                try fontManager.importFont(from: url)
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                        case .failure(let error):
+                            errorMessage = error.localizedDescription
+                        }
+                    }
+                } label: {
+                    Label("导入字体", systemImage: "square.and.arrow.down")
+                }
+            }
+        }
+        .filePickerHost(fileImporter)
+        .settingsPageTitle("字体")
+        .alert("导入失败", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .confirmationDialog(
+            "删除字体「\(pendingDeletion?.family ?? "")」？",
+            isPresented: Binding(
+                get: { pendingDeletion != nil },
+                set: { if !$0 { pendingDeletion = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("删除", role: .destructive) {
+                if let pendingDeletion { fontManager.delete(pendingDeletion) }
+                pendingDeletion = nil
+            }
+            Button("取消", role: .cancel) { pendingDeletion = nil }
+        } message: {
+            Text("字体文件会从 App 中移除；正在使用时自动切回系统默认。")
+        }
+    }
+
+    private func fontRow(title: String, family: String?) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                fontManager.select(family)
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        // Preview in the font itself (system row previews system).
+                        Text("寻也啊 Coda 123")
+                            .font(family.map { Font.custom($0, size: 17) } ?? .appText(.body))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    if fontManager.selectedFamily == (family ?? "") {
+                        Image(systemName: "checkmark")
+                            .font(.appText(.body, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(fontManager.selectedFamily == (family ?? "") ? [.isSelected] : [])
+
+            if let family, let font = fontManager.fonts.first(where: { $0.family == family }) {
+                Button(role: .destructive) {
+                    pendingDeletion = font
+                } label: {
+                    Image(systemName: "trash")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("删除字体 \(family)")
+            }
+        }
     }
 }
 
@@ -270,13 +405,13 @@ private struct PlayerInterfaceSettingsPage: View {
                                 Text(style.title)
                                     .foregroundStyle(.primary)
                                 Text(style.detail)
-                                    .font(.footnote)
+                                    .font(.appText(.footnote))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             if styleRaw == style.rawValue {
                                 Image(systemName: "checkmark")
-                                    .font(.body.weight(.semibold))
+                                    .font(.appText(.body, weight: .semibold))
                                     .foregroundStyle(Theme.accent)
                             }
                         }

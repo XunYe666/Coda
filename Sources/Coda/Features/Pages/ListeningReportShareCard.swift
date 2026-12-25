@@ -60,7 +60,7 @@ struct ListeningReportShareSheet: View {
         HStack(spacing: Theme.Spacing.control) {
             ShareLink(item: picture, preview: SharePreview(String(localized: "我的听歌报告 · \(label)"), image: picture)) {
                 Label("分享图片", systemImage: "square.and.arrow.up")
-                    .font(.headline)
+                    .font(.appText(.headline))
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
                     .background(Capsule().fill(Theme.accent))
@@ -71,7 +71,7 @@ struct ListeningReportShareSheet: View {
             #if os(macOS)
             Button { save(image) } label: {
                 Label("存储…", systemImage: "square.and.arrow.down")
-                    .font(.headline)
+                    .font(.appText(.headline))
                     .padding(.horizontal, 20)
                     .frame(height: 50)
                     .background(Capsule().fill(.quaternary))
@@ -135,25 +135,25 @@ struct ListeningReportShareCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Text("CODA")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .font(.app(size: 13, weight: .black, design: .rounded))
                     .tracking(3)
                 Spacer()
                 Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.75))
             }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("我的听歌报告")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.8))
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(report.minutes)")
-                        .font(.system(size: 60, weight: .heavy, design: .rounded))
+                        .font(.app(size: 60, weight: .heavy, design: .rounded))
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
                     Text("分钟")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.app(size: 18, weight: .bold))
                         .foregroundStyle(.white.opacity(0.85))
                 }
                 HStack(spacing: 14) {
@@ -169,17 +169,17 @@ struct ListeningReportShareCard: View {
                     cover(image(top.track.album.picUrl), size: 84, radius: 14)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("最爱单曲")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.app(size: 11, weight: .bold))
                             .foregroundStyle(.white.opacity(0.7))
                         Text(top.track.name)
-                            .font(.system(size: 19, weight: .bold))
+                            .font(.app(size: 19, weight: .bold))
                             .lineLimit(2)
                         Text(top.track.artistNames)
-                            .font(.system(size: 13))
+                            .font(.app(size: 13))
                             .foregroundStyle(.white.opacity(0.75))
                             .lineLimit(1)
                         Text("听了 \(top.plays) 次")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.app(size: 12, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                     }
                 }
@@ -187,24 +187,24 @@ struct ListeningReportShareCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("TOP 歌曲")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.app(size: 11, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(.white.opacity(0.6))
                 ForEach(Array(report.songs.dropFirst().prefix(4).enumerated()), id: \.element.id) { index, song in
                     HStack(spacing: 10) {
                         Text("\(index + 2)")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .font(.app(size: 14, weight: .bold, design: .rounded))
                             .frame(width: 18)
                             .foregroundStyle(.white.opacity(0.7))
                         cover(image(song.track.album.picUrl), size: 34, radius: 7)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(song.track.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                            Text(song.track.artistNames).font(.system(size: 11))
+                            Text(song.track.name).font(.app(size: 13, weight: .semibold)).lineLimit(1)
+                            Text(song.track.artistNames).font(.app(size: 11))
                                 .foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                         Text("\(song.plays) 次")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.app(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.7))
                     }
                 }
@@ -213,7 +213,7 @@ struct ListeningReportShareCard: View {
             if !report.artists.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("最爱歌手")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.app(size: 11, weight: .bold))
                         .tracking(1)
                         .foregroundStyle(.white.opacity(0.6))
                     HStack(spacing: 12) {
@@ -221,7 +221,7 @@ struct ListeningReportShareCard: View {
                             HStack(spacing: 6) {
                                 cover(image(artist.coverURL), size: 26, radius: 13)
                                 Text(artist.name)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.app(size: 12, weight: .semibold))
                                     .lineLimit(1)
                             }
                         }
@@ -234,13 +234,13 @@ struct ListeningReportShareCard: View {
             HStack(alignment: .bottom) {
                 if let type = report.listenerType {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(type.title).font(.system(size: 15, weight: .bold))
-                        Text(type.detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
+                        Text(type.title).font(.app(size: 15, weight: .bold))
+                        Text(type.detail).font(.app(size: 11)).foregroundStyle(.white.opacity(0.7))
                     }
                 }
                 Spacer()
                 Text("由 Coda 生成")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.app(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
             }
         }
@@ -256,8 +256,8 @@ struct ListeningReportShareCard: View {
 
     private func stat(_ value: Int, _ title: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text("\(value)").font(.system(size: 15, weight: .bold, design: .rounded))
-            Text(title).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
+            Text("\(value)").font(.app(size: 15, weight: .bold, design: .rounded))
+            Text(title).font(.app(size: 11)).foregroundStyle(.white.opacity(0.7))
         }
     }
 

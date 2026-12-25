@@ -254,7 +254,7 @@ struct SongCommentsColumn: View {
                     isComposing = true
                 }
                 .disabled(!model.acceptsChanges)
-                .font(.system(size: 12, weight: .medium))
+                .font(.app(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
                 .buttonStyle(.plain)
             }

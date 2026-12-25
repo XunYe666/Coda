@@ -167,7 +167,7 @@ private struct AppRootNavigationTitle: ViewModifier {
                 if drawsTitle {
                     ToolbarItem(placement: .principal) {
                         Text(title)
-                            .font(.headline)
+                            .font(.appText(.headline))
                             .opacity(mainTitleHidden ? 1 : 0)
                             .animation(.easeInOut(duration: 0.2), value: mainTitleHidden)
                             .accessibilityHidden(!mainTitleHidden)
@@ -186,7 +186,7 @@ private struct AppRootNavigationTitle: ViewModifier {
                 if compactWindowLayout && !player.showNowPlaying {
                     ToolbarItem(placement: .principal) {
                         Text(title)
-                            .font(.headline)
+                            .font(.appText(.headline))
                             .accessibilityAddTraits(.isHeader)
                     }
                 }

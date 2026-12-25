@@ -150,7 +150,7 @@ private struct DesktopLyricsBox: View {
                 VStack(spacing: 5) {
                     if settings.lyricsAnnotation == .romaji, let romaji = line.romaji {
                         Text(romaji)
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.app(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.78))
                             .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
                             .contentTransition(.opacity)
@@ -167,7 +167,7 @@ private struct DesktopLyricsBox: View {
                     .contentTransition(.opacity)
                     if settings.showLyricsTranslation, let translation = line.translation {
                         Text(translation)
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .font(.app(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.78))
                             .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
                             .contentTransition(.opacity)

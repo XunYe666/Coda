@@ -234,7 +234,7 @@ struct PanelRefreshFailure: View {
         if let message {
             HStack(spacing: 12) {
                 Label(message, systemImage: "exclamationmark.arrow.triangle.2.circlepath")
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .lineLimit(2)
                 Spacer()
                 Button("重试", action: retry)

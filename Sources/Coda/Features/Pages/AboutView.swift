@@ -97,9 +97,9 @@ private struct AboutHeader: View {
                 .frame(width: 72, height: 72)
                 .accessibilityHidden(true)
             Text(info.name)
-                .font(.title2.bold())
+                .font(.appText(.title2, weight: .bold))
             Text("多平台音乐客户端")
-                .font(.subheadline)
+                .font(.appText(.subheadline))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -158,13 +158,13 @@ private struct AboutLinkRow: View {
                 Spacer(minLength: 8)
                 if let detail {
                     Text(detail)
-                        .font(.subheadline)
+                        .font(.appText(.subheadline))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Image(systemName: "arrow.up.right")
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -235,12 +235,12 @@ struct OpenSourceLicensesView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                     Text(license)
-                        .font(.caption)
+                        .font(.appText(.caption))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -267,14 +267,14 @@ private struct ProjectRow: View {
                 Text(verbatim: entry.name)
                 if let license = entry.license {
                     Text(LocalizedStringKey(license))
-                        .font(.caption)
+                        .font(.appText(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
             if showsArrow {
                 Image(systemName: "arrow.up.right")
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .foregroundStyle(.tertiary)
             }
         }

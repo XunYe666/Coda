@@ -43,14 +43,14 @@ struct FeaturedCard: View {
     private var labels: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.micro) {
             Text(caption)
-                .font(.system(size: 13))
+                .font(.app(size: 13))
                 .opacity(0.9)
                 .lineLimit(1)
             Text(headline)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.app(size: 17, weight: .semibold))
                 .lineLimit(1)
             Text(detail)
-                .font(.system(size: 14))
+                .font(.app(size: 14))
                 .opacity(0.95)
                 .lineLimit(1)
         }
@@ -63,7 +63,7 @@ struct FeaturedCard: View {
     private var mark: some View {
         HStack(spacing: 6) {
             PlatformMark(provider: provider, size: 20)
-            Text(provider.shortName).font(.system(size: 14, weight: .bold, design: .rounded))
+            Text(provider.shortName).font(.app(size: 14, weight: .bold, design: .rounded))
         }
         .shadow(color: .black.opacity(0.45), radius: 4)
         .padding(.top, 17)

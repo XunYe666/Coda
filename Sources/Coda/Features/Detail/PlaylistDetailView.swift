@@ -314,7 +314,7 @@ struct PlaylistDetailView: View {
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(isLikedPlaylist ? String(localized: "我喜欢的音乐") : detail.name)
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.app(size: 20, weight: .bold))
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .accessibilityAddTraits(.isHeader)
@@ -339,7 +339,7 @@ struct PlaylistDetailView: View {
                                 .lineLimit(1)
                         }
                     }
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .foregroundStyle(.white.opacity(0.88))
                 }
                 .padding(.top, 4)
@@ -398,7 +398,7 @@ struct PlaylistDetailView: View {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
             Text(title)
-                .font(.system(size: 15))
+                .font(.app(size: 15))
                 .lineLimit(1)
         }
         .foregroundStyle(.white)
@@ -428,10 +428,10 @@ struct PlaylistDetailView: View {
                         .background(Color(red: 0.925, green: 0.255, blue: 0.255), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("播放全部")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.app(size: 17, weight: .semibold))
                             .foregroundStyle(.primary)
                         Text(playAllSubtitle(detail))
-                            .font(.system(size: 13))
+                            .font(.app(size: 13))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                             .lineLimit(1)

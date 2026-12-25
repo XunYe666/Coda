@@ -88,7 +88,7 @@ private struct PageFormSection: View {
         VStack(alignment: .leading, spacing: 8) {
             if !section.header.isEmpty {
                 VStack(alignment: .leading) { section.header }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 12)
             }

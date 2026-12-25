@@ -101,11 +101,31 @@ enum RubyAttributedString {
     private static func font(
         _ size: CGFloat, _ weight: PlatformFont.Weight, _ rounded: Bool
     ) -> PlatformFont {
+        // Lyrics follow the imported font too; CoreText falls back per glyph
+        // for characters the family lacks. Bold is matched by trait when the
+        // family has a bold face, otherwise the single face renders as-is.
+        if let family = FontManager.storedFamily,
+           let custom = PlatformFont(name: family, size: size) {
+            return boldMatched(custom, size: size, weight: weight)
+        }
         let base = PlatformFont.systemFont(ofSize: size, weight: weight)
         guard rounded, let descriptor = base.fontDescriptor.withDesign(.rounded) else { return base }
         #if os(macOS)
         return PlatformFont(descriptor: descriptor, size: size) ?? base
         #else
+        return PlatformFont(descriptor: descriptor, size: size)
+        #endif
+    }
+
+    private static func boldMatched(
+        _ font: PlatformFont, size: CGFloat, weight: PlatformFont.Weight
+    ) -> PlatformFont {
+        guard weight.rawValue >= PlatformFont.Weight.semibold.rawValue else { return font }
+        #if os(macOS)
+        let descriptor = font.fontDescriptor.withSymbolicTraits(.bold)
+        return PlatformFont(descriptor: descriptor, size: size) ?? font
+        #else
+        guard let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font }
         return PlatformFont(descriptor: descriptor, size: size)
         #endif
     }

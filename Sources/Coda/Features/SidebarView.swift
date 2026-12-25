@@ -100,7 +100,7 @@ struct SidebarView: View {
         HStack(spacing: 8) {
             PlatformMark(provider: provider, size: 20)
             Text(provider.name)
-                .font(.system(size: sectionTextSize, weight: .bold))
+                .font(.app(size: sectionTextSize, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
@@ -249,7 +249,7 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(verbatim: "Coda")
-                        .font(.system(size: identityTextSize, weight: .semibold))
+                        .font(.app(size: identityTextSize, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if accountManager.isSwitching { ProgressView().controlSize(.mini).frame(height: 12) }
@@ -260,7 +260,7 @@ struct SidebarView: View {
                         .animation(reduceMotion ? nil : AppAnimation.snappy, value: showAccountSwitcher)
                 }
                 Text(platformCount)
-                    .font(.caption)
+                    .font(.appText(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -290,7 +290,7 @@ struct SidebarView: View {
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: sectionTextSize, weight: .bold))
+            .font(.app(size: sectionTextSize, weight: .bold))
             .foregroundStyle(.primary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -414,7 +414,7 @@ private struct SidebarRow<Icon: View>: View {
                     .scaleEffect(iconBounce)
                     .accessibilityHidden(true)
                 title
-                    .font(.system(size: textSize))
+                    .font(.app(size: textSize))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
             }
@@ -867,7 +867,7 @@ struct AccountSwitcherGlassPill: View {
                     .frame(width: height - 14, height: height - 14)
                     .accessibilityHidden(true)
                 Text(platformCount)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 if accountManager.isSwitching {

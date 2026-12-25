@@ -11,7 +11,10 @@ public struct CodaApp: App {
     @StateObject private var toasts = ToastCenter.shared
     @StateObject private var shortcuts = ShortcutManager.shared
 
-    public init() {}
+    public init() {
+        // Register imported fonts before the first frame renders.
+        _ = FontManager.shared
+    }
 
     public var body: some Scene {
         Window("Coda", id: "main") {

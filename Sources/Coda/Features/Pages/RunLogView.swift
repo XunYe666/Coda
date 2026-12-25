@@ -155,7 +155,7 @@ private struct RunLogRow: View {
                         .foregroundStyle(entry.level == RunLog.Level.error.rawValue ? Color.red : Color.orange)
                 }
             }
-            .font(.caption2)
+            .font(.appText(.caption2))
             .foregroundStyle(.secondary)
             Text(entry.message)
                 .font(.system(.caption, design: .monospaced))

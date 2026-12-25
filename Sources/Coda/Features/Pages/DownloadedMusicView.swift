@@ -375,7 +375,7 @@ private struct DownloadTaskRow: View {
 
     private func control(_ icon: String, title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.callout.weight(.medium))
+            Image(systemName: icon).font(.appText(.callout, weight: .medium))
                 #if os(macOS)
                 .frame(width: 28, height: 28)
                 #else

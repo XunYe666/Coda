@@ -351,7 +351,7 @@ struct CoverFlowOverlay: View {
     private var titleBar: some View {
         let rowHeight: CGFloat = FloatingGlassCircleButton.defaultDiameter
         return Text(title(of: displayed))
-            .font(.system(size: 17, weight: .semibold))
+            .font(.app(size: 17, weight: .semibold))
             .foregroundStyle(.primary)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -533,7 +533,7 @@ struct CoverFlowOverlay: View {
                     .font(.system(size: 40, weight: .regular))
                     .foregroundStyle(.secondary)
                 Text(emptyMessage)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.app(size: 17, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             .padding(.bottom, bottomInset)

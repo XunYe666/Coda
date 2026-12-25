@@ -72,10 +72,10 @@ struct PlaybackSourcePicker: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(track.name).font(.headline).lineLimit(2)
-                        Text(currentDescription).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(track.name).font(.appText(.headline)).lineLimit(2)
+                        Text(currentDescription).font(.appText(.subheadline)).foregroundStyle(.secondary).lineLimit(2)
                         if let currentWarning {
-                            Text(currentWarning).font(.caption).foregroundStyle(.red)
+                            Text(currentWarning).font(.appText(.caption)).foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -248,12 +248,12 @@ struct PlaybackSourcePicker: View {
                     Text("正在获取音质…").foregroundStyle(.secondary)
                 }
             case .failed(let reason):
-                Text(reason).font(.callout).foregroundStyle(.secondary)
+                Text(reason).font(.appText(.callout)).foregroundStyle(.secondary)
             case .restricted(let reason):
                 Self.restrictionNotice(reason)
             case .loaded:
                 if official.isEmpty {
-                    Text("官方音源暂无可播放音质").font(.callout).foregroundStyle(.secondary)
+                    Text("官方音源暂无可播放音质").font(.appText(.callout)).foregroundStyle(.secondary)
                 } else if !official.contains(where: \.isPlayable) {
                     Self.restrictionNotice(String(localized: "当前账号没有这首歌的播放权限"))
                 }
@@ -304,7 +304,7 @@ struct PlaybackSourcePicker: View {
                 Self.restrictionNotice(reason)
             case .loaded(let options):
                 if options.isEmpty {
-                    Text("没有找到这首歌或暂无可播放音质").font(.callout).foregroundStyle(.secondary)
+                    Text("没有找到这首歌或暂无可播放音质").font(.appText(.callout)).foregroundStyle(.secondary)
                 } else if !options.contains(where: \.isPlayable) {
                     Self.restrictionNotice(String(localized: "当前账号没有这首歌的播放权限"))
                 }
@@ -433,7 +433,7 @@ struct PlaybackSourcePicker: View {
     /// A refusal, stated plainly in red.
     private static func restrictionNotice(_ reason: String) -> some View {
         Label(reason, systemImage: "lock.fill")
-            .font(.callout)
+            .font(.appText(.callout))
             .foregroundStyle(.red)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -682,7 +682,7 @@ private struct PlaybackSourceAccountHeader: View {
         CachedAsyncImage(url: identity.avatarURL.flatMap { $0.isEmpty ? nil : URL(string: $0) }) {
             ZStack {
                 Circle().fill(.secondary.opacity(0.25))
-                Text(String(identity.nickname.prefix(1))).font(.system(size: 10, weight: .semibold))
+                Text(String(identity.nickname.prefix(1))).font(.app(size: 10, weight: .semibold))
             }
         }
         .frame(width: Self.avatarSize, height: Self.avatarSize)

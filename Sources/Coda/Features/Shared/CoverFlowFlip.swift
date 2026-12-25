@@ -552,10 +552,10 @@ struct CoverFlowCaption: View {
         let ink = Self.ink(floor: floor)
         VStack(spacing: 3) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.app(size: 17, weight: .semibold))
                 .foregroundStyle(Color(white: ink.title))
             Text(subtitle)
-                .font(.system(size: 13))
+                .font(.app(size: 13))
                 .foregroundStyle(Color(white: ink.subtitle))
         }
         .lineLimit(1)

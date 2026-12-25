@@ -215,12 +215,12 @@ struct LibraryView: View {
                         ForEach(Array(accountStatCells.enumerated()), id: \.offset) { _, cell in
                             VStack(spacing: 2) {
                                 Text(cell.value)
-                                    .font(.title3.weight(.bold))
+                                    .font(.appText(.title3, weight: .bold))
                                     .monospacedDigit()
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                                 Text(cell.label)
-                                    .font(.caption)
+                                    .font(.appText(.caption))
                                     .foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity)
@@ -234,10 +234,10 @@ struct LibraryView: View {
             Button { openPhoneShortcut(.listeningReport, requiresLogin: false) } label: {
                 HStack {
                     Text("查看完整听歌报告")
-                        .font(.subheadline.weight(.medium))
+                        .font(.appText(.subheadline, weight: .medium))
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
+                        .font(.appText(.caption, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, Theme.Spacing.component)
@@ -282,7 +282,7 @@ struct LibraryView: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: fontSize, weight: isSelected ? .bold : .regular))
+                    .font(.app(size: fontSize, weight: isSelected ? .bold : .regular))
                     .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                 Rectangle()
                     .fill(isSelected ? Color.primary : Color.clear)

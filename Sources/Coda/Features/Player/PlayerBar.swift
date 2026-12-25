@@ -168,7 +168,7 @@ struct AdaptiveCapsulePlayerBar: View {
                         HStack(spacing: 4) {
                             Button(action: showNowPlaying) {
                                 Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                                    .font(.system(size: 13.5, weight: .semibold))
+                                    .font(.app(size: 13.5, weight: .semibold))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
                             }
@@ -181,7 +181,7 @@ struct AdaptiveCapsulePlayerBar: View {
 
                         Button(action: showNowPlaying) {
                             Text(subtitleText)
-                                .font(.system(size: 11.5))
+                                .font(.app(size: 11.5))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }

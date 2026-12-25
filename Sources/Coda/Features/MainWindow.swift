@@ -96,6 +96,9 @@ struct MainWindow: View {
     // change (queue, buffering, lyrics, quality) would otherwise re-render the window
     // and re-diff the whole hosted navigation tree (and 4 UIHostingControllers on iPadOS 16-25).
     @ObservedObject private var playerChrome = PlayerChromeState.shared
+    /// Observed so a font change rebuilds the stage (navigation paths live
+    /// in this struct, above the `.id`, and survive it).
+    @ObservedObject private var fontManager = FontManager.shared
     private var player: PlayerService { PlayerService.shared }
     @ObservedObject private var accountSession = MainWindowAccountSession.shared
     @ObservedObject private var windowSettings = MainWindowSettingsState.shared
@@ -201,6 +204,8 @@ struct MainWindow: View {
 
     var body: some View {
         stageWithLifecycle
+            .id(fontManager.selectedFamily)
+            .appFontEnvironment()
             .onChange(of: accountSession.sessionRevision) { _ in
                 homePath = []
                 searchPath = []
@@ -1194,7 +1199,7 @@ struct ToastView: View {
 
     var body: some View {
         Text(toast.message)
-            .font(.system(size: 12.5, weight: .medium))
+            .font(.app(size: 12.5, weight: .medium))
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
@@ -1280,7 +1285,7 @@ struct SidebarDestinationView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(.tertiary)
             Text("登录后查看你喜欢的音乐")
-                .font(.headline)
+                .font(.appText(.headline))
             Button("登录") { openLogin() }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)

@@ -146,11 +146,11 @@ struct PlaylistListRow: View {
                 )
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                 Text(displayName)
-                    .font(.system(size: 17))
+                    .font(.app(size: 17))
                     .lineLimit(1)
                     .foregroundStyle(.primary)
                 Text(subtitle)
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -283,7 +283,7 @@ struct AggregateLibrarySections: View {
                     Image(systemName: "lock")
                         .font(.system(size: 12, weight: .semibold))
                     Text("近期")
-                        .font(.system(size: 16, weight: showsCreatedOnly ? .regular : .semibold))
+                        .font(.app(size: 16, weight: showsCreatedOnly ? .regular : .semibold))
                 }
                 .foregroundStyle(showsCreatedOnly ? Color.secondary : Color.primary)
                 .frame(minHeight: 36)
@@ -294,9 +294,9 @@ struct AggregateLibrarySections: View {
             Button { showsCreatedOnly = true } label: {
                 HStack(alignment: .top, spacing: 2) {
                     Text("创建")
-                        .font(.system(size: 16, weight: showsCreatedOnly ? .semibold : .regular))
+                        .font(.app(size: 16, weight: showsCreatedOnly ? .semibold : .regular))
                     Text("\(createdEntries(entries).count)")
-                        .font(.system(size: 11))
+                        .font(.app(size: 11))
                         .monospacedDigit()
                 }
                 .foregroundStyle(showsCreatedOnly ? Color.primary : Color.secondary)
@@ -381,12 +381,12 @@ struct AggregateLibrarySections: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                     Text("听歌排行")
-                        .font(.system(size: 17))
+                        .font(.app(size: 17))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if let listenSongs {
                         Text("累计听歌 \(listenSongs) 首")
-                            .font(.system(size: 13))
+                            .font(.app(size: 13))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                             .lineLimit(1)
@@ -394,7 +394,7 @@ struct AggregateLibrarySections: View {
                 }
                 Spacer(minLength: 0)
                 Text("置顶")
-                    .font(.system(size: 13))
+                    .font(.app(size: 13))
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 7)
@@ -416,10 +416,10 @@ struct AggregateLibrarySections: View {
             .frame(width: 56, height: 56)
             HStack(spacing: 6) {
                 Text("新建歌单")
-                    .font(.system(size: 17))
+                    .font(.app(size: 17))
                     .foregroundStyle(.primary)
                 Text("NEW")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.app(size: 10, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
