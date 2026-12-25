@@ -209,8 +209,9 @@ private struct AggregateFeatureCard: View, Equatable {
     }
 }
 
-/// One section of one platform, as data.
-private struct AggregateSection: Identifiable, Equatable {
+/// One section of one platform, as data. Internal (not private) so the
+/// podcast page can render a single platform's shelves the same way.
+struct AggregateSection: Identifiable, Equatable {
     enum Content: Equatable {
         case failure(title: String, message: String)
         case loading(title: String)
@@ -306,7 +307,7 @@ private struct AggregateSection: Identifiable, Equatable {
     }
 }
 
-private struct AggregateSectionView: View, Equatable {
+struct AggregateSectionView: View, Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.section == rhs.section }
 
     let section: AggregateSection

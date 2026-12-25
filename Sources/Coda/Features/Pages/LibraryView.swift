@@ -109,12 +109,13 @@ struct LibraryView: View {
         )
     }
 
-    /// 音乐 is this page's playlist list; 播客 opens the FM page and
-    /// 笔记 the listening report — existing pages, no placeholder tabs.
+    /// 音乐 is this page's playlist list; 播客 opens the podcast page (the
+    /// 网易云播客 plugin's shelves) and 笔记 the listening report — existing
+    /// pages, no placeholder tabs. FM stays on the home page's 私人FM entry.
     private var mineTabs: some View {
         HStack(spacing: Theme.Spacing.group) {
             mineTab(title: "音乐", isSelected: true) {}
-            mineTab(title: "播客", isSelected: false) { openDestination(.sidebar(.fm)) }
+            mineTab(title: "播客", isSelected: false) { openDestination(.podcast) }
             mineTab(title: "笔记", isSelected: false) {
                 openPhoneShortcut(.listeningReport, requiresLogin: false)
             }

@@ -99,7 +99,11 @@ struct PluginIndex: Codable, Identifiable, Hashable, Sendable {
 
 /// Installs, enables and runs plugins, and registers what they serve:
 /// platforms into `PlatformRegistry`, stream sources into `AudioSourceResolver`.
-/// Coda ships no plugin and no plugin index (docs/architecture/plugin-system.md §8).
+/// Upstream Coda ships no plugin and no plugin index
+/// (docs/architecture/plugin-system.md §8); this fork seeds one built-in
+/// plugin index address (「锅小洋的coda插件源」) so it appears in the plugin
+/// settings without manual entry. Only the index address is built in, no
+/// plugin package: installing still goes through the usual confirmation.
 @MainActor
 final class PluginManager: ObservableObject {
     static let shared = PluginManager()
@@ -171,6 +175,10 @@ final class PluginManager: ObservableObject {
         UserDefaults.standard.dictionary(forKey: awaitingKey) as? [String: String] ?? [:]
 
     private static let registryFile = "registry.json"
+    /// The plugin index this fork seeds once (see the type comment).
+    private static let builtinIndexURL = "https://raw.githubusercontent.com/GJY1026/coda-plugins/main/index.json"
+    private static let builtinIndexName = "锅小洋的coda插件源"
+    private static let builtinIndexSeededKey = "plugins.builtinIndexSeeded.v1"
     private static let awaitingKey = "plugins.awaitingApproval"
     private static let trustsSyncedKey = "plugins.trustsSynced"
     private static let startingKey = "plugins.startingPlugin"
@@ -214,10 +222,24 @@ final class PluginManager: ObservableObject {
 
     private func load() {
         let url = PluginDirectories.packages.appendingPathComponent(Self.registryFile)
-        guard let data = try? Data(contentsOf: url), let registry = try? JSONDecoder().decode(Registry.self, from: data) else { return }
-        plugins = registry.plugins.filter { FileManager.default.fileExists(atPath: PluginDirectories.package($0.id).path) }
-        states = registry.states
-        indexes = registry.indexes
+        if let data = try? Data(contentsOf: url), let registry = try? JSONDecoder().decode(Registry.self, from: data) {
+            plugins = registry.plugins.filter { FileManager.default.fileExists(atPath: PluginDirectories.package($0.id).path) }
+            states = registry.states
+            indexes = registry.indexes
+        }
+        seedBuiltinIndex()
+    }
+
+    /// Adds the built-in plugin index the first time only: an index the user
+    /// already added by hand is not duplicated, and one they deleted is not
+    /// put back on the next launch. Entries stay empty here; the plugins
+    /// page's `refreshIndexes()` fills them when it opens.
+    private func seedBuiltinIndex() {
+        guard !UserDefaults.standard.bool(forKey: Self.builtinIndexSeededKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.builtinIndexSeededKey)
+        guard !indexes.contains(where: { $0.url == Self.builtinIndexURL }) else { return }
+        indexes.append(PluginIndex(url: Self.builtinIndexURL, name: Self.builtinIndexName, entries: []))
+        save()
     }
 
     private func save() {
