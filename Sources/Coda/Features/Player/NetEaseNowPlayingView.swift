@@ -68,8 +68,11 @@ struct NetEaseNowPlayingView: View {
                         .padding(.horizontal, 24)
                     transportRow
                 }
-                .padding(.top, 8)
-                .padding(.bottom, 14)
+                // Clear the status bar + dismiss handle at the top and the
+                // home indicator at the bottom; the backdrop itself runs
+                // edge to edge (see ignoresSafeArea below).
+                .padding(.top, geo.safeAreaInsets.top + 22)
+                .padding(.bottom, geo.safeAreaInsets.bottom + 14)
             }
             // Pin to the screen size: an intrinsically-wide backdrop image
             // otherwise stretches the ZStack and pushes every control
@@ -77,6 +80,12 @@ struct NetEaseNowPlayingView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
         }
+        // The cover's background is clear, so anything this page does not
+        // paint shows the tab bar/mini player underneath. Paint the whole
+        // screen: without this the geometry stops at the safe area (plus
+        // the tab accessory inset) and the transport row lands on top of
+        // the tab bar.
+        .ignoresSafeArea()
         .foregroundStyle(.white)
         .onAppear {
             if player.isPlaying, rotationStart == nil { rotationStart = Date() }
