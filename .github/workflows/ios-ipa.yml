@@ -67,3 +67,5 @@ jobs:
           gh release create ios-latest dist/Coda-iOS-unsigned.ipa \
             --title "Coda iOS (unsigned, list layout)" \
             --notes "Fork build: library playlists in NetEase-style list rows. Unsigned IPA — sign with your own certificate before installing. Source: this repository (AGPL-3.0)."
+
+# retrigger 2026-12-25 runner capacity
