@@ -380,6 +380,11 @@ struct AggregateSectionView: View, Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.section == rhs.section }
 
     let section: AggregateSection
+
+    init(section: AggregateSection) {
+        self.section = section
+    }
+
     @Environment(\.openDestination) private var openDestination
     private var phoneLayout = PhonePageLayout()
     private var coverSize: CGFloat { phoneLayout.isEnabled ? HomeLayout.phoneCoverSize : HomeLayout.coverSize }
