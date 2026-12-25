@@ -286,6 +286,27 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
     let shape: S
     let interactive: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(GlassSurfaceStyle.opacityStorageKey)
+    private var glassOpacity = GlassSurfaceStyle.defaultOpacity
+
+    /// Clear glass tinted toward white (light) or black (dark) by the
+    /// user's concentration: 0 stays pure clear, higher reads frosted.
+    /// AppStorage drives re-render, so dragging the settings slider
+    /// restyles every floating glass surface at once.
+    #if compiler(>=6.2)
+    @available(iOS 26.0, macOS 26.0, *)
+    private var nativeGlass: Glass {
+        let opacity = GlassSurfaceStyle.clampedOpacity(glassOpacity)
+        let tint = (colorScheme == .dark ? Color.black : Color.white).opacity(opacity * 0.9)
+        switch (interactive, opacity > 0) {
+        case (true, true): return .clear.tint(tint).interactive()
+        case (true, false): return .clear.interactive()
+        case (false, true): return .clear.tint(tint)
+        case (false, false): return .clear
+        }
+    }
+    #endif
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -302,13 +323,13 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
         content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         #elseif os(macOS)
         if #available(macOS 26.0, *) {
-            content.glassEffect(interactive ? .clear.interactive() : .clear, in: shape)
+            content.glassEffect(nativeGlass, in: shape)
         } else {
             content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         }
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
-            content.glassEffect(interactive ? .clear.interactive() : .clear, in: shape)
+            content.glassEffect(nativeGlass, in: shape)
         } else {
             content.modifier(LegacyGlassSurface(shape: shape, interactive: interactive))
         }

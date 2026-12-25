@@ -12,6 +12,8 @@ enum SettingsPage: Hashable {
     /// Player presentation style (original / NetEase vinyl), iPhone only.
     case playerInterface
     #endif
+    /// Liquid Glass concentration slider.
+    case glassOpacity
     case autoMix
     case customSources
     case plugins
@@ -53,6 +55,7 @@ struct SettingsView: View {
                 SettingsPageLink(page: .general, title: "通用", systemImage: "gearshape")
                 PlayerInterfaceSettingsLink()
                 #endif
+                GlassOpacitySettingsLink()
                 AutoMixSettingsLink()
             }
 
@@ -92,6 +95,7 @@ struct SettingsPageView: View {
         #if os(iOS)
         case .playerInterface: PlayerInterfaceSettingsPage()
         #endif
+        case .glassOpacity: GlassOpacitySettingsPage()
         case .autoMix: AutoMixSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
         case .plugins: PluginsView()
@@ -128,6 +132,100 @@ struct SettingsPageLink<Status: View>: View {
 extension SettingsPageLink where Status == EmptyView {
     init(page: SettingsPage, title: LocalizedStringKey, systemImage: String) {
         self.init(page: page, title: title, systemImage: systemImage) { EmptyView() }
+    }
+}
+
+private struct GlassOpacitySettingsLink: View {
+    @AppStorage(GlassSurfaceStyle.opacityStorageKey)
+    private var glassOpacity = GlassSurfaceStyle.defaultOpacity
+
+    var body: some View {
+        SettingsPageLink(page: .glassOpacity, title: "液态玻璃", systemImage: "circle.lefthalf.filled") {
+            Text(GlassSurfaceStyle.percentText(glassOpacity))
+                .monospacedDigit()
+        }
+    }
+}
+
+/// Liquid Glass concentration: 0% is pure clear glass, 60% frosted.
+/// Saved as it drags; every floating glass surface restyles at once.
+private struct GlassOpacitySettingsPage: View {
+    @AppStorage(GlassSurfaceStyle.opacityStorageKey)
+    private var glassOpacity = GlassSurfaceStyle.defaultOpacity
+
+    var body: some View {
+        SettingsPageForm {
+            Section {
+                preview
+                    .listRowInsets(EdgeInsets())
+            }
+
+            Section {
+                VStack(spacing: 8) {
+                    HStack {
+                        Text("浓度")
+                        Spacer()
+                        Text(GlassSurfaceStyle.percentText(glassOpacity))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    HStack(spacing: 12) {
+                        Text("清透")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Slider(value: $glassOpacity,
+                               in: GlassSurfaceStyle.opacityRange, step: 0.01)
+                            .accessibilityLabel("液态玻璃浓度")
+                            .accessibilityValue(GlassSurfaceStyle.percentText(glassOpacity))
+                        Text("磨砂")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } footer: {
+                Text("作用于底栏、播放条等浮动玻璃，拖动即时生效；面板类材质不受影响。")
+            }
+
+            Section {
+                Button("恢复默认") {
+                    glassOpacity = GlassSurfaceStyle.defaultOpacity
+                }
+                .disabled(abs(glassOpacity - GlassSurfaceStyle.defaultOpacity) < 0.0001)
+            }
+        }
+        .settingsPageTitle("液态玻璃")
+    }
+
+    /// Live preview: the same compatGlass the chrome uses, over a
+    /// colorful backdrop so the concentration is easy to judge.
+    private var preview: some View {
+        ZStack {
+            LinearGradient(colors: [Theme.accent, .orange, .purple],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(spacing: 16) {
+                HStack(spacing: 10) {
+                    Image(systemName: "music.note")
+                    Text("浮动玻璃预览")
+                        .font(.subheadline.weight(.medium))
+                }
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .compatGlass(interactive: true, in: Capsule())
+
+                HStack(spacing: 18) {
+                    ForEach(["backward.fill", "play.fill", "forward.fill"], id: \.self) { symbol in
+                        Image(systemName: symbol)
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(width: 48, height: 48)
+                            .compatGlass(interactive: true, in: Circle())
+                    }
+                }
+            }
+            .foregroundStyle(.primary)
+            .padding(.vertical, 26)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("液态玻璃预览，浓度 \(GlassSurfaceStyle.percentText(glassOpacity))")
     }
 }
 

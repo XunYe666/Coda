@@ -7,13 +7,49 @@ import AppKit
 /// Native Liquid Glass owns its lighting on OS 26+. Older systems use a live
 /// backdrop material with a translucent face and directional edge highlights.
 enum GlassSurfaceStyle {
-    static let lightFaceOpacity = 0.03
-    static let darkFaceOpacity = 0.05
+    /// User-adjustable glass concentration (0 = pure clear, 0.6 = frosted),
+    /// set in Settings ▸ 液态玻璃. One key/default shared by the settings
+    /// page, the native glass modifier and the legacy fallback.
+    static let opacityStorageKey = "glass.opacity"
+    static let defaultOpacity = 0.08
+    static let opacityRange: ClosedRange<Double> = 0...0.6
+
     static let lightHighlightOpacity = 0.80
     static let darkHighlightOpacity = 0.45
 
+    static func clampedOpacity(_ value: Double) -> Double {
+        min(max(value, opacityRange.lowerBound), opacityRange.upperBound)
+    }
+
+    /// The stored concentration, for callers without `@AppStorage`
+    /// (the UIKit navigation-bar appearance).
+    static var storedOpacity: Double {
+        guard UserDefaults.standard.object(forKey: opacityStorageKey) != nil else {
+            return defaultOpacity
+        }
+        return clampedOpacity(UserDefaults.standard.double(forKey: opacityStorageKey))
+    }
+
+    static func percentText(_ opacity: Double) -> String {
+        "\(Int((clampedOpacity(opacity) * 100).rounded()))%"
+    }
+
+    /// Legacy face tint: the concentration itself, a touch stronger in dark.
+    static func faceOpacity(dark: Bool, opacity: Double) -> Double {
+        clampedOpacity(opacity) + (dark ? 0.02 : 0)
+    }
+
     static func faceOpacity(dark: Bool) -> Double {
-        dark ? darkFaceOpacity : lightFaceOpacity
+        faceOpacity(dark: dark, opacity: storedOpacity)
+    }
+
+    /// Legacy directional gradient, scaled with the concentration so the
+    /// frosted end reads milky and the clear end stays nearly invisible.
+    static func gradientOpacities(dark: Bool, opacity: Double) -> (top: Double, bottom: Double) {
+        let value = clampedOpacity(opacity)
+        return dark
+            ? (top: 0.02 + value * 0.2, bottom: 0.015 + value * 0.05)
+            : (top: 0.04 + value * 0.5, bottom: 0.005 + value * 0.05)
     }
 
     static func highlightOpacity(dark: Bool) -> Double {
@@ -29,18 +65,21 @@ struct LegacyGlassBackground<S: Shape>: View {
     var light: CGPoint?
     var glow: Double = 0
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(GlassSurfaceStyle.opacityStorageKey)
+    private var glassOpacity = GlassSurfaceStyle.defaultOpacity
 
     var body: some View {
         let dark = colorScheme == .dark
+        let gradient = GlassSurfaceStyle.gradientOpacities(dark: dark, opacity: glassOpacity)
         surface
             .overlay {
                 shape.fill((dark ? Color.black : .white)
-                    .opacity(GlassSurfaceStyle.faceOpacity(dark: dark)))
+                    .opacity(GlassSurfaceStyle.faceOpacity(dark: dark, opacity: glassOpacity)))
             }
             .overlay {
                 shape.fill(LinearGradient(
-                    colors: [.white.opacity(dark ? 0.04 : 0.10), .white.opacity(0.0),
-                             .black.opacity(dark ? 0.03 : 0.01)],
+                    colors: [.white.opacity(gradient.top), .white.opacity(0.0),
+                             .black.opacity(gradient.bottom)],
                     startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             .overlay { spotlight(dark: dark) }
