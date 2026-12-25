@@ -33,6 +33,7 @@ jobs:
 
       - name: Build unsigned iOS IPA
         run: |
+          set +e
           set -o pipefail
           xcodebuild -workspace ios/CodaIOS.xcworkspace -scheme CodaIOS \
             -configuration Release -destination 'generic/platform=iOS' \
@@ -46,6 +47,7 @@ jobs:
             echo "::endgroup::"
             exit "$STATUS"
           fi
+          set -e
           APP="$RUNNER_TEMP/ios-dd/Build/Products/Release-iphoneos/CodaIOS.app"
           mkdir -p "$RUNNER_TEMP/payload/Payload" dist
           cp -R "$APP" "$RUNNER_TEMP/payload/Payload/"
