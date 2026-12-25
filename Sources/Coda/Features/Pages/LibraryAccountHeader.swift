@@ -362,10 +362,10 @@ private struct LibraryAvatarStack: View {
     }
 }
 
-/// NetEase-style profile header for the phone 「我的」 page: full-bleed grey
-/// gradient, centered avatar and nickname, one stats line (follows /
-/// followers / level / songs heard, only where the platform reports them),
-/// then 最近/本地/云盘/收藏 as translucent icon-and-label rectangles.
+/// NetEase-style profile header for the phone 「我的」 page: grey gradient,
+/// centered avatar and nickname, level badge and account counts where the
+/// platform reports them, then 最近/本地/云盘/收藏 tiles. Shortcuts beyond
+/// those （播放排行/听歌报告） stay reachable as capsules under the tiles.
 struct NetEaseMineHeader: View {
     let entries: [LibraryAccountEntry]
     let statistics: ProfileStatistics?
@@ -375,33 +375,35 @@ struct NetEaseMineHeader: View {
     let onDownloads: () -> Void
     let onCloud: () -> Void
     let onCollections: () -> Void
+    let extras: [LibraryShortcut]
 
     private var first: LibraryAccountEntry? { entries.first }
 
-    /// (value, label) pairs in the official app's order; absent data is
-    /// omitted rather than invented (no VIP pill, badges or hours).
-    private var stats: [(String, String)] {
-        var parts: [(String, String)] = []
+    private var statsLine: String? {
+        var parts: [String] = []
         if let follows = statistics?.profile?.follows {
-            parts.append(("\(follows)", String(localized: "关注")))
+            parts.append(String(localized: "\(follows) 关注"))
         }
         if let followeds = statistics?.profile?.followeds {
-            parts.append(("\(followeds)", String(localized: "粉丝")))
-        }
-        if let level = statistics?.level {
-            parts.append(("Lv.\(level)", ""))
+            parts.append(String(localized: "\(followeds) 粉丝"))
         }
         if let listenSongs = statistics?.listenSongs {
-            parts.append((String(localized: "累计听歌 \(listenSongs.formatted()) 首"), ""))
+            parts.append(String(localized: "累计听歌 \(listenSongs) 首"))
         }
-        return parts
+        return parts.isEmpty ? nil : parts.joined(separator: "  ·  ")
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.Spacing.control) {
             avatar
             nameLine
-            if !stats.isEmpty { statsLine }
+            if let statsLine {
+                Text(statsLine)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
             if entries.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(entries) { PlatformMark(provider: $0.provider, size: 16) }
@@ -410,75 +412,63 @@ struct NetEaseMineHeader: View {
                 .accessibilityLabel(entries.map(\.provider.name).joined(separator: "、"))
             }
             tiles
-                .padding(.top, 8)
+            if !extras.isEmpty { extrasRow }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        // The white sheet below overlaps the gradient's foot.
-        .padding(.bottom, 34)
+        .padding(Theme.Spacing.component)
         .frame(maxWidth: .infinity)
-        .background {
-            LinearGradient(colors: [Color(red: 0.557, green: 0.592, blue: 0.639),
-                                    Color(red: 0.682, green: 0.710, blue: 0.745),
-                                    Color(red: 0.788, green: 0.804, blue: 0.827)],
-                           startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea(edges: .top)
-        }
-    }
-
-    private var statsLine: some View {
-        HStack(spacing: 18) {
-            ForEach(Array(stats.enumerated()), id: \.offset) { _, part in
-                HStack(spacing: 4) {
-                    Text(part.0)
-                        .font(.app(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                    if !part.1.isEmpty {
-                        Text(part.1)
-                            .font(.app(size: 13))
-                            .foregroundStyle(.white.opacity(0.75))
-                    }
-                }
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
-        .monospacedDigit()
+        .background(
+            LinearGradient(colors: [Color(red: 0.56, green: 0.59, blue: 0.64),
+                                    Color(red: 0.73, green: 0.75, blue: 0.78),
+                                    Color(red: 0.91, green: 0.92, blue: 0.93)],
+                           startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+        )
     }
 
     @ViewBuilder
     private var avatar: some View {
-        Group {
-            if let first {
-                CachedAsyncImage(url: first.avatarURL.flatMap(URL.init(string:))) { avatarPlaceholder }
-                    .accessibilityLabel(first.nickname)
-            } else {
-                avatarPlaceholder
-                    .accessibilityLabel("未登录")
-            }
+        if let first {
+            CachedAsyncImage(url: first.avatarURL.flatMap(URL.init(string:))) { avatarPlaceholder }
+                .frame(width: 84, height: 84)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .accessibilityLabel(first.nickname)
+        } else {
+            avatarPlaceholder
+                .frame(width: 84, height: 84)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .accessibilityLabel("未登录")
         }
-        .frame(width: 76, height: 76)
-        .clipShape(Circle())
-        .overlay(Circle().strokeBorder(.white, lineWidth: 2))
     }
 
     private var avatarPlaceholder: some View {
         ZStack {
-            Rectangle().fill(.white.opacity(0.35))
+            Rectangle().fill(.quaternary)
             Image(systemName: "person.fill")
-                .font(.system(size: 32))
-                .foregroundStyle(.white.opacity(0.85))
+                .font(.system(size: 34))
+                .foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder
     private var nameLine: some View {
         if let first {
-            Text(first.nickname)
-                .font(.app(size: 20, weight: .bold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            HStack(spacing: Theme.Spacing.small) {
+                Text(first.nickname)
+                    .font(.app(size: 22, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let level = statistics?.level {
+                    Text("Lv.\(level)")
+                        .font(.app(size: 12, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.54, green: 0.43, blue: 0.23))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.white.opacity(0.9), in: Capsule())
+                }
+            }
         } else {
             Button(action: onLogin) {
                 Text("登录 Coda")
@@ -491,9 +481,9 @@ struct NetEaseMineHeader: View {
     }
 
     private var tiles: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.Spacing.small) {
             tile(title: "最近", icon: "clock", action: onRecents)
-            tile(title: "本地", icon: "arrow.down.to.line", action: onDownloads)
+            tile(title: "本地", icon: "arrow.down", action: onDownloads)
             tile(title: "云盘", icon: "icloud", action: onCloud)
                 .disabled(!hasCloud)
                 .opacity(hasCloud ? 1 : 0.45)
@@ -503,20 +493,41 @@ struct NetEaseMineHeader: View {
 
     private func tile(title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 5) {
+            VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                 Text(title)
-                    .font(.app(size: 14))
-                    .lineLimit(1)
+                    .font(Theme.Typography.caption)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(.white.opacity(0.22),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(.white.opacity(0.28),
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+    }
+
+    private var extrasRow: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            ForEach(extras) { extra in
+                Button(action: extra.action) {
+                    HStack(spacing: 5) {
+                        Image(systemName: extra.icon)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(extra.title)
+                            .font(Theme.Typography.caption.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .background(.white.opacity(0.28), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
