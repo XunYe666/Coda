@@ -9,32 +9,40 @@ struct LibraryView: View {
     @ObservedObject private var aggregate = AggregateMode.shared
     @State private var showSettings = false
     @State private var statistics: ProfileStatistics?
+    /// Grey header's bottom edge, so the bar icons flip from white to
+    /// primary once the white sheet scrolls under them.
+    @State private var mineHeaderBottom: CGFloat = .greatestFiniteMagnitude
+    private var barIconColor: Color { mineHeaderBottom > 120 ? .white : .primary }
 
     var phoneLayout = PhonePageLayout()
     private var isPhone: Bool { phoneLayout.isEnabled }
 
     var body: some View {
-        libraryPage
+        Group {
+            if isPhone {
+                // No large title or gear button: the grey header runs to the
+                // top and the bar carries 汉堡 / 搜索 / … in white, like the
+                // official app's 「我的」 page.
+                libraryPage
+                    .navigationTitle("")
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarColorScheme(mineHeaderBottom > 120 ? .dark : .light, for: .navigationBar)
+                    #endif
+                    .compatHiddenToolbarBackground()
+                    .toolbar { phoneToolbar }
+            } else {
+                libraryPage
+                    .appTabRootNavigationTitle(String(localized: "我的"))
+            }
+        }
         .textCase(nil)
-        .appTabRootNavigationTitle(String(localized: "我的"))
         .panelRefresh(key: "ios-library:\(account.sessionRevision):\(account.libraryRevision):\(SidebarResources.playbackRevision)") { force in
             async let saved: Void = AggregateCollections.shared.refresh(force: force)
             await refresh(force: force)
             await saved
         }
         .task(id: account.authenticatedAccountID) { await loadStatistics() }
-        .toolbar {
-            if isPhone {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("设置")
-                }
-            }
-        }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
                 SettingsView()
@@ -58,6 +66,51 @@ struct LibraryView: View {
         }
     }
 
+    @ToolbarContentBuilder
+    private var phoneToolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { showSettings = true } label: {
+                Image(systemName: "line.3.horizontal")
+                    .foregroundStyle(barIconColor)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("设置")
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button { openDestination(.search("")) } label: {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(barIconColor)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("搜索")
+            Menu {
+                Button { showSettings = true } label: { Label("设置", systemImage: "gearshape") }
+                Button { openPhoneShortcut(.listeningReport, requiresLogin: false) } label: {
+                    Label("听歌报告", systemImage: "chart.pie")
+                }
+                if account.provider.supports(.playRanking) {
+                    Button { openPhoneShortcut(.playRanking) } label: {
+                        Label("播放排行", systemImage: "chart.bar")
+                    }
+                }
+                if !aggregate.providers.isEmpty {
+                    Button { openPhoneShortcut(.collections, requiresLogin: false) } label: {
+                        Label("我的收藏", systemImage: "star")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .rotationEffect(.degrees(90))
+                    .foregroundStyle(barIconColor)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("更多操作")
+        }
+    }
+
     private func refresh(force: Bool) async {
         if account.provider.supports(.profileStatistics), account.authenticatedAccountID != nil {
             if isPhone { await account.refreshSublists(force: force) }
@@ -67,29 +120,50 @@ struct LibraryView: View {
         if account.provider.supports(.collectionArtists) { await account.refreshSublists(force: force) }
     }
 
+    @ViewBuilder
     private var libraryPage: some View {
-        let entries = LibraryAccountEntry.enabled
-        return ProfileDetailPage(artworkBackdropURL: isPhone ? nil : entries.first?.avatarURL,
-                                 usesArtworkBackdrop: !isPhone) {
-            // Its own stack, so the title can lift it on phone/compact; same spacing as the page's.
-            VStack(alignment: .leading, spacing: Theme.Spacing.section) {
-                // The section spacing, then the account header's top padding.
-                AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)
-                if isPhone {
+        if isPhone {
+            // Full-bleed grey header, then the white sheet (tabs + playlists)
+            // overlapping its foot with rounded top corners.
+            ScenePreservingScrollView {
+                VStack(spacing: 0) {
                     mineHeader
-                        .padding(.horizontal, phoneLayout.contentInset)
-                        .padding(.top, Theme.Spacing.component)
-                    mineTabs
-                        .padding(.horizontal, phoneLayout.contentInset)
-                } else {
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY }
+                            action: { mineHeaderBottom = $0 }
+                    VStack(spacing: 0) {
+                        mineTabs
+                        Divider()
+                        if !aggregate.providers.isEmpty {
+                            AggregateLibrarySections(
+                                sectionSpacing: 4,
+                                neteasePhone: true,
+                                listenSongs: statistics?.listenSongs,
+                                onPlayRanking: account.provider.supports(.playRanking)
+                                    ? { openPhoneShortcut(.playRanking) } : nil)
+                                .padding(.top, 10)
+                        }
+                        PlayerClearanceSpacer()
+                    }
+                    .background(Platform.windowBackgroundColor,
+                                in: UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16,
+                                                           style: .continuous))
+                    .padding(.top, -16)
+                }
+            }
+        } else {
+            let entries = LibraryAccountEntry.enabled
+            ProfileDetailPage(artworkBackdropURL: entries.first?.avatarURL,
+                              usesArtworkBackdrop: true) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.section) {
+                    AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)
                     accountHeader
                         .padding(.horizontal, phoneLayout.contentInset)
                         .padding(.top, Theme.Spacing.component)
+                    if !aggregate.providers.isEmpty { AggregateLibrarySections() }
+                    PlayerClearanceSpacer()
                 }
-                if !aggregate.providers.isEmpty { AggregateLibrarySections() }
-                PlayerClearanceSpacer()
+                .appTabRootTitleLift()
             }
-            .appTabRootTitleLift()
         }
     }
 
@@ -104,8 +178,7 @@ struct LibraryView: View {
             onRecents: { openPhoneShortcut(.recents, requiresLogin: false) },
             onDownloads: { openPhoneShortcut(.downloaded, requiresLogin: false) },
             onCloud: { openPhoneShortcut(.cloud) },
-            onCollections: { openPhoneShortcut(.collections, requiresLogin: false) },
-            extras: profileExtras.filter { $0.icon != "star" }
+            onCollections: { openPhoneShortcut(.collections, requiresLogin: false) }
         )
     }
 
@@ -113,14 +186,14 @@ struct LibraryView: View {
     /// 网易云播客 plugin's shelves) and 笔记 the listening report — existing
     /// pages, no placeholder tabs. FM stays on the home page's 私人FM entry.
     private var mineTabs: some View {
-        HStack(spacing: Theme.Spacing.group) {
+        HStack(spacing: 0) {
             mineTab(title: "音乐", isSelected: true) {}
             mineTab(title: "播客", isSelected: false) { openDestination(.podcast) }
             mineTab(title: "笔记", isSelected: false) {
                 openPhoneShortcut(.listeningReport, requiresLogin: false)
             }
-            Spacer(minLength: 0)
         }
+        .padding(.top, 6)
         .aboveHorizontalScroller()
     }
 
@@ -134,7 +207,7 @@ struct LibraryView: View {
                     .fill(isSelected ? Color.primary : Color.clear)
                     .frame(width: 28, height: 3)
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

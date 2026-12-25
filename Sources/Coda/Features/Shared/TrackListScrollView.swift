@@ -172,6 +172,8 @@ struct MusicTrackPanel: View {
     /// Whole collection to queue when `tracks` is a filtered subset.
     var playbackQueue: [Track]?
     var showsLikeButton = false
+    var showsDuration = true
+    var showsMoreButton = false
     var showsRowSeparators: Bool? = nil
     var removableFromPlaylistID: Int?
     var onRemoved: ((Track) -> Void)?
@@ -202,6 +204,7 @@ struct MusicTrackPanel: View {
     private func songList(horizontalLayout: TrackListView.HorizontalLayout? = nil, displayLimit: Int? = nil) -> some View {
         TrackListView(tracks: tracks, displayLimit: displayLimit, rowIDs: rowIDs, style: .likedMusic,
                       showsLikeButton: showsLikeButton, showsAlbumSubtitle: true,
+                      showsDuration: showsDuration, showsMoreButton: showsMoreButton,
                       // Same column rule as the loading skeleton, so rows keep their width when loaded.
                       columns: MusicLibraryTrackLayout.columns(contentWidth: contentWidth, isPhone: isCompact),
                       showsRowSeparators: showsRowSeparators,

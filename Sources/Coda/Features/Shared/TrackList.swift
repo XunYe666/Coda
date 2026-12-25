@@ -96,6 +96,8 @@ struct TrackRow: View {
     var chartGrowthRatio: Double?
     var previousChartRank: Int?
     var showsDuration = true
+    /// Vertical … opening the same menu as long-press (NetEase phone rows).
+    var showsMoreButton = false
     var showsTrailingActions = true
     var showsAlbumSubtitle = false
     var playability: TrackPlayability = .playable
@@ -134,7 +136,7 @@ struct TrackRow: View {
     @ObservedObject private var downloadState: TrackDownloadState
 
     init(track: Track, index: Int, style: TrackRowStyle = .full, playability: TrackPlayability = .playable,
-         highlightsTopRanks: Bool = false, showsDuration: Bool = true, showsTrailingActions: Bool = true, showsLikeButton: Bool = true, showsAlbumSubtitle: Bool = false,
+         highlightsTopRanks: Bool = false, showsDuration: Bool = true, showsMoreButton: Bool = false, showsTrailingActions: Bool = true, showsLikeButton: Bool = true, showsAlbumSubtitle: Bool = false,
          chartRank: Int? = nil, previousChartRank: Int? = nil, chartGrowthRatio: Double? = nil,
          trailingText: String? = nil, removableFromPlaylistID: Int? = nil, onRemoved: (() -> Void)? = nil,
          onRecommendationReduced: ((Track) -> Void)? = nil, onDeleteFromCloud: ((Track) -> Void)? = nil, onPlay: @escaping () -> Void) {
@@ -147,6 +149,7 @@ struct TrackRow: View {
         self.style = style
         self.showsTrailingActions = showsTrailingActions
         self.showsDuration = showsDuration
+        self.showsMoreButton = showsMoreButton
         self.highlightsTopRanks = highlightsTopRanks
         self.showsLikeButton = showsLikeButton
         self.showsAlbumSubtitle = showsAlbumSubtitle
@@ -204,6 +207,16 @@ struct TrackRow: View {
                     .truncationMode(.tail)
                 HStack(spacing: Theme.Spacing.tight + 2) {
                     if showsPlatformMarks { PlatformMarkRow(providers: versions.map(\.provider), size: 14) }
+                    if showsAlbumSubtitle, track.fee == 1 {
+                        Text("VIP")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.925, green: 0.255, blue: 0.255))
+                            .padding(.horizontal, 3)
+                            .padding(.vertical, 1)
+                            .overlay(RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(Color(red: 0.925, green: 0.255, blue: 0.255).opacity(0.55), lineWidth: 0.7))
+                            .accessibilityLabel("VIP 歌曲")
+                    }
                     if showsAlbumSubtitle, !track.album.name.isEmpty {
                         Text("\(track.artistNames)\(!isCompact && style == .likedMusic ? " · " : " - ")\(track.album.name)")
                             .font(Theme.Typography.secondary)
@@ -480,16 +493,20 @@ struct TrackRow: View {
                     }
                 }
                 .frame(width: Self.chartRankColumnWidth, alignment: .center)
-            } else if showsDuration {
+            } else if showsDuration || isCurrent {
                 // End the duration and its playback replacement on the row's
                 // trailing inset, mirroring the artwork on the leading inset,
                 // so both columns of a two-column list look the same width.
+                // Rows without a duration (NetEase phone style) still show
+                // the playing indicator in its place.
                 ZStack(alignment: .trailing) {
-                    Text(Formatters.duration(track.duration))
-                        .font(Theme.Typography.caption.monospacedDigit())
-                        .foregroundStyle(!isCompact && style == .likedMusic ? .secondary : .tertiary)
-                        .opacity(isCompact && isCurrent ? 0 : 1)
-                        .accessibilityHidden(isCompact && isCurrent)
+                    if showsDuration {
+                        Text(Formatters.duration(track.duration))
+                            .font(Theme.Typography.caption.monospacedDigit())
+                            .foregroundStyle(!isCompact && style == .likedMusic ? .secondary : .tertiary)
+                            .opacity(isCompact && isCurrent ? 0 : 1)
+                            .accessibilityHidden(isCompact && isCurrent)
+                    }
                     if isCompact && isCurrent {
                         PlayingIndicator(animating: playback.snapshot.isPlaying && !playback.snapshot.showNowPlaying)
                             .foregroundStyle(Theme.accent)
@@ -497,6 +514,23 @@ struct TrackRow: View {
                     }
                 }
                 .frame(width: Self.durationColumnWidth, alignment: .trailing)
+            }
+            if showsMoreButton {
+                Menu { contextMenuItems } label: {
+                    Image(systemName: "ellipsis")
+                        .rotationEffect(.degrees(90))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                #if os(macOS)
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                #endif
+                .accessibilityLabel("歌曲选项")
             }
         }
     }
@@ -901,6 +935,8 @@ struct TrackListView: View {
     var style: TrackRowStyle = .full
     var showsLikeButton = true
     var showsAlbumSubtitle = false
+    var showsDuration = true
+    var showsMoreButton = false
     var columns = 1
     /// Defaults to the shared iPad library style, including horizontal song shelves.
     var showsRowSeparators: Bool? = nil
@@ -994,6 +1030,8 @@ struct TrackListView: View {
             track: track,
             index: style == .albumTrack ? (track.trackNo > 0 ? track.trackNo : index + 1) : index + 1,
             style: style,
+            showsDuration: showsDuration,
+            showsMoreButton: showsMoreButton,
             showsLikeButton: showsLikeButton,
             showsAlbumSubtitle: showsAlbumSubtitle,
             trailingText: trailingText?(track),

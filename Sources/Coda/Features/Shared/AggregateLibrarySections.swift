@@ -119,11 +119,18 @@ struct LibraryPlaylistEntry: Identifiable {
 struct PlaylistListRow: View {
     let playlist: PlaylistSummary
     var provider: MusicProvider?
+    /// The liked list reads 「我喜欢的音乐」 on the phone library, whatever
+    /// the platform calls it; the stored name is untouched.
+    var isLiked = false
+
+    private var displayName: String {
+        isLiked || playlist.isLikedSongsList ? String(localized: "我喜欢的音乐") : playlist.name
+    }
 
     private var subtitle: String {
-        var parts = [String(localized: "\(playlist.trackCount) 首")]
+        var parts = [String(localized: "\(playlist.trackCount)首")]
         if playlist.playCount > 0 {
-            parts.append(String(localized: "\(playlist.playCount) 次播放"))
+            parts.append(String(localized: "\(playlist.playCount)次播放"))
         }
         return parts.joined(separator: " · ")
     }
@@ -138,12 +145,12 @@ struct PlaylistListRow: View {
                         .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
                 )
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
-                Text(playlist.name)
-                    .font(Theme.Typography.cardTitle)
+                Text(displayName)
+                    .font(.system(size: 17))
                     .lineLimit(1)
                     .foregroundStyle(.primary)
                 Text(subtitle)
-                    .font(Theme.Typography.secondary)
+                    .font(.system(size: 13))
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -166,6 +173,11 @@ struct AggregateLibrarySections: View {
     @ObservedObject private var collections = AggregateCollections.shared
     @Environment(\.openDestination) private var openDestination
     var sectionSpacing: CGFloat = Theme.Spacing.control
+    /// The phone 「我的」 page: 近期/创建 switch, 听歌排行 and 新建歌单 rows,
+    /// no sort capsule or + button (those move into the … menu).
+    var neteasePhone = false
+    var listenSongs: Int?
+    var onPlayRanking: (() -> Void)?
     /// The enclosing List already insets its section contents.
     var insetsHeaders = true
     @AppStorage(LibraryPlaylistOrder.storageKey) private var storedOrder = ""
@@ -175,6 +187,7 @@ struct AggregateLibrarySections: View {
     @State private var renameText = ""
     @State private var removing: LibraryPlaylistEntry?
     @State private var creatingFor: MusicProvider?
+    @State private var showsCreatedOnly = false
     @State private var newPlaylistName = ""
 
     private var inset: CGFloat { insetsHeaders ? Theme.Layout.contentInset : 0 }
@@ -189,25 +202,21 @@ struct AggregateLibrarySections: View {
     private var playlistSection: some View {
         let entries = LibraryPlaylistOrder.apply(LibraryPlaylistOrder.decode(storedOrder), to: defaultEntries)
         return VStack(alignment: .leading, spacing: sectionSpacing) {
-            controls(count: entries.count)
-                .padding(.horizontal, inset)
+            if neteasePhone {
+                neteaseControls(entries: entries)
+                    .padding(.horizontal, inset)
+            } else {
+                controls(count: entries.count)
+                    .padding(.horizontal, inset)
+            }
             Group {
                 if layout == .byPlatform {
                     platformShelves(entries)
                 } else if entries.isEmpty {
                     emptyState
-                } else if layout == .list {
-                    LazyVStack(spacing: 0) {
-                        ForEach(entries) { entry in
-                            Button { openDestination(.playlist(entry.playlist.id)) } label: {
-                                PlaylistListRow(playlist: entry.playlist,
-                                                provider: showsPlatformBadges ? entry.provider : nil)
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu { playlistMenu(entry) }
-                        }
-                    }
-                    .padding(.horizontal, inset)
+                } else if layout == .list || neteasePhone {
+                    neteaseOrPlainList(entries: entries)
+                        .padding(.horizontal, inset)
                 } else {
                     CardGrid {
                         ForEach(entries) { entry in
@@ -256,6 +265,186 @@ struct AggregateLibrarySections: View {
             LibraryPlaylistOrderSheet(entries: entries, showsPlatform: showsPlatformBadges) { ordered in
                 storedOrder = ordered.map { LibraryPlaylistOrder.encode($0.map(\.id)) } ?? ""
             }
+        }
+    }
+
+    // MARK: - NetEase phone library
+
+    /// Playlists the user created (the liked list counts as theirs, as in
+    /// `AggregateMode.isCreated`); 近期 shows everything in the usual order.
+    private func createdEntries(_ entries: [LibraryPlaylistEntry]) -> [LibraryPlaylistEntry] {
+        entries.filter { mode.isCreated($0.playlist, on: $0.provider) }
+    }
+
+    private func neteaseControls(entries: [LibraryPlaylistEntry]) -> some View {
+        HStack(spacing: 20) {
+            Button { showsCreatedOnly = false } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "lock")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text("近期")
+                        .font(.system(size: 16, weight: showsCreatedOnly ? .regular : .semibold))
+                }
+                .foregroundStyle(showsCreatedOnly ? Color.secondary : Color.primary)
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(showsCreatedOnly ? [] : .isSelected)
+            Button { showsCreatedOnly = true } label: {
+                HStack(alignment: .top, spacing: 2) {
+                    Text("创建")
+                        .font(.system(size: 16, weight: showsCreatedOnly ? .semibold : .regular))
+                    Text("\(createdEntries(entries).count)")
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(showsCreatedOnly ? Color.primary : Color.secondary)
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(showsCreatedOnly ? .isSelected : [])
+            Spacer(minLength: 0)
+            Menu {
+                Picker("显示方式", selection: $layout) {
+                    ForEach(LibraryPlaylistLayout.allCases) { option in
+                        Label(option.title, systemImage: option.systemImage).tag(option)
+                    }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Button { isReordering = true } label: {
+                    Label("调整歌单顺序…", systemImage: "arrow.up.arrow.down")
+                }
+                .disabled(entries.count < 2)
+                if !creatableProviders.isEmpty {
+                    Menu {
+                        ForEach(creatableProviders) { provider in
+                            Button(provider.name) {
+                                newPlaylistName = ""
+                                creatingFor = provider
+                            }
+                        }
+                    } label: { Label("新建歌单", systemImage: "plus") }
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .rotationEffect(.degrees(90))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .modifier(BorderlessMenu())
+            .accessibilityLabel("歌单选项")
+        }
+        .aboveHorizontalScroller()
+    }
+
+    @ViewBuilder
+    private func neteaseOrPlainList(entries: [LibraryPlaylistEntry]) -> some View {
+        let shown = neteasePhone && showsCreatedOnly ? createdEntries(entries) : entries
+        LazyVStack(spacing: 0) {
+            if neteasePhone, onPlayRanking != nil, !shown.contains(where: isLiked) {
+                playRankingRow(coverURL: shown.first?.playlist.coverURL)
+            }
+            ForEach(shown) { entry in
+                Button { openDestination(.playlist(entry.playlist.id)) } label: {
+                    PlaylistListRow(playlist: entry.playlist,
+                                    provider: showsPlatformBadges ? entry.provider : nil,
+                                    isLiked: isLiked(entry))
+                }
+                .buttonStyle(.plain)
+                .contextMenu { playlistMenu(entry) }
+                if neteasePhone, onPlayRanking != nil, isLiked(entry) {
+                    playRankingRow(coverURL: entry.playlist.coverURL)
+                }
+            }
+            if neteasePhone, !creatableProviders.isEmpty {
+                newPlaylistRow
+            }
+        }
+    }
+
+    private func playRankingRow(coverURL: String?) -> some View {
+        Button { onPlayRanking?() } label: {
+            HStack(spacing: Theme.Spacing.component) {
+                ZStack {
+                    CachedAsyncImage(url: coverURL?.resizedImageURL(192))
+                    Color.black.opacity(0.35)
+                    Image(systemName: "chart.bar.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                    Text("听歌排行")
+                        .font(.system(size: 17))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if let listenSongs {
+                        Text("累计听歌 \(listenSongs) 首")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text("置顶")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var newPlaylistRow: some View {
+        let label = HStack(spacing: Theme.Spacing.component) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 56, height: 56)
+            HStack(spacing: 6) {
+                Text("新建歌单")
+                    .font(.system(size: 17))
+                    .foregroundStyle(.primary)
+                Text("NEW")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Color(red: 0.925, green: 0.255, blue: 0.255), in: Capsule())
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+        if creatableProviders.count == 1, let provider = creatableProviders.first {
+            Button {
+                newPlaylistName = ""
+                creatingFor = provider
+            } label: { label }
+            .buttonStyle(.plain)
+        } else {
+            Menu {
+                ForEach(creatableProviders) { provider in
+                    Button(provider.name) {
+                        newPlaylistName = ""
+                        creatingFor = provider
+                    }
+                }
+            } label: { label }
+            .modifier(BorderlessMenu())
         }
     }
 

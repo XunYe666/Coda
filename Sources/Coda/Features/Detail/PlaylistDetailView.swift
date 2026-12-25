@@ -198,63 +198,14 @@ struct PlaylistDetailView: View {
             if let detail = displayedDetail {
                 let filteredTracks = model.loadedScope == account.offlineScope ? model.filteredTracks : []
                 let hasSearchQuery = !model.filter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                SongCollectionSplitPage {
-                    collectionHeader(detail)
-                } content: {
-                    #if os(iOS)
-                    if isSearchActive && !usesPhoneHeader {
-                        HStack(spacing: Theme.Spacing.tight) {
-                            PlaylistSearchField(text: $model.filter, isFocused: $searchFocused)
-                            Button("取消") {
-                                model.filter = ""
-                                searchFocused = false
-                                withAnimation(AppAnimation.standard) { showSearch = false }
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.trailing, Theme.Spacing.small)
-                        }
-                        .frame(height: 52)
-                        .padding(.horizontal, isCompact ? 8 : Theme.Layout.contentInset - 8)
-                        .padding(.top, Theme.Spacing.small)
-                        .transition(.opacity)
+                if isCompact {
+                    phonePage(detail, filteredTracks: filteredTracks, hasSearchQuery: hasSearchQuery)
+                } else {
+                    SongCollectionSplitPage {
+                        collectionHeader(detail)
+                    } content: {
+                        tracksContent(detail, filteredTracks: filteredTracks, hasSearchQuery: hasSearchQuery)
                     }
-
-                    if supportsPlaylistSearch && hasSearchQuery {
-                        HStack {
-                            Text("找到 \(filteredTracks.count) 首匹配歌曲")
-                            if !isSearchActive {
-                                Spacer()
-                                Button("清空搜索") { model.filter = "" }
-                            }
-                        }
-                        .font(Theme.Typography.secondary)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, Theme.Layout.contentInset)
-                        .padding(.top, isCompact ? 0 : Theme.Spacing.component)
-                    }
-                    #endif
-
-                    if hasSearchQuery && filteredTracks.isEmpty && !model.isLoading && !model.isLoadingMore && model.errorMessage == nil {
-                        EmptyStateView(icon: "magnifyingglass", title: "没有匹配的歌曲",
-                                       subtitle: "试试其他歌名、歌手或专辑")
-                            .frame(minHeight: 180)
-                    }
-
-                    if !filteredTracks.isEmpty {
-                        MusicTrackPanel(
-                            tracks: filteredTracks,
-                            source: detail.playSource,
-                            context: .playlist(id: playlistID, name: detail.name),
-                            playbackQueue: playable,
-                            showsLikeButton: !isLikedPlaylist,
-                            removableFromPlaylistID: isOwnPlaylist ? playlistID : nil,
-                            onRemoved: { track in Task { await model.remove(track) } },
-                            recommendationContext: recommendationContext,
-                            onRecommendationReduced: { model.replaceRecommendation($0, with: $1) }
-                        )
-                    }
-
-                    playlistStatus(detail)
                 }
             } else if model.isLoading {
                 SongCollectionSplitPage {
@@ -286,7 +237,298 @@ struct PlaylistDetailView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            if isCompact, let detail = displayedDetail {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        withAnimation(AppAnimation.standard) { showSearch.toggle() }
+                        if showSearch { searchFocused = true }
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("在歌单中搜索")
+                    playlistMoreMenu(detail, plainLabel: true)
+                }
+            }
+        }
         #endif
+    }
+
+    // MARK: - NetEase phone playlist page
+
+    /// Dark artwork header (cover left, title/creator right, share/简介/收藏
+    /// capsules) over a white sheet with 播放全部 and the track rows, like
+    /// the official app. No playlist-comments page exists in Coda, so no
+    /// 评论 capsule is faked.
+    private func phonePage(_ detail: PlaylistDetail, filteredTracks: [Track],
+                           hasSearchQuery: Bool) -> some View {
+        ScenePreservingScrollView {
+            VStack(spacing: 0) {
+                phoneHeader(detail)
+                VStack(spacing: 0) {
+                    playAllRow(detail)
+                    #if os(iOS)
+                    if isSearchActive {
+                        HStack(spacing: Theme.Spacing.tight) {
+                            PlaylistSearchField(text: $model.filter, isFocused: $searchFocused)
+                            Button("取消") {
+                                model.filter = ""
+                                searchFocused = false
+                                withAnimation(AppAnimation.standard) { showSearch = false }
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, Theme.Spacing.small)
+                        }
+                        .frame(height: 52)
+                        .padding(.horizontal, 8)
+                        .transition(.opacity)
+                    }
+                    #else
+                    PlaylistSearchBar(text: $model.filter, isFocused: $searchFocused)
+                        .padding(.horizontal, Theme.Layout.contentInset)
+                        .padding(.bottom, Theme.Spacing.small)
+                    #endif
+                    tracksContent(detail, filteredTracks: filteredTracks, hasSearchQuery: hasSearchQuery)
+                    PlayerClearanceSpacer()
+                }
+                .background(Platform.windowBackgroundColor,
+                            in: UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16,
+                                                       style: .continuous))
+                .padding(.top, -16)
+            }
+        }
+    }
+
+    private func phoneHeader(_ detail: PlaylistDetail) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 14) {
+                CachedAsyncImage(url: detail.coverURL?.resizedImageURL(512), animated: false) {
+                    Theme.LikedMusic.cover
+                }
+                .frame(width: 110, height: 110)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(isLikedPlaylist ? String(localized: "我喜欢的音乐") : detail.name)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
+                        .appMainTitle()
+                    HStack(spacing: 6) {
+                        if let avatar = detail.creator?.avatarUrl {
+                            CachedAsyncImage(url: avatar.resizedImageURL(80), animated: false) {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .resizable()
+                                    .foregroundStyle(.white.opacity(0.7))
+                            }
+                            .frame(width: 20, height: 20)
+                            .clipShape(Circle())
+                            .accessibilityHidden(true)
+                        }
+                        Text(detail.creator?.nickname ?? provider.name)
+                            .lineLimit(1)
+                        if detail.playCount > 0 {
+                            Text("|")
+                                .foregroundStyle(.white.opacity(0.55))
+                            Text("\(Formatters.playCount(detail.playCount))次播放")
+                                .lineLimit(1)
+                        }
+                    }
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.88))
+                }
+                .padding(.top, 4)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                if let shareURL = playlistShareURL(detail) {
+                    ShareLink(item: shareURL) {
+                        phoneCapsuleLabel(title: "分享", icon: "arrowshape.turn.up.right")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let description = detail.description, !description.isEmpty {
+                    Button { showFullDescription = true } label: {
+                        phoneCapsuleLabel(title: "简介", icon: "text.alignleft")
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button { toggleSubscribe(detail) } label: {
+                    phoneCapsuleLabel(title: detail.subscribed || isOwnPlaylist ? "已收藏" : "收藏",
+                                      icon: detail.subscribed || isOwnPlaylist
+                                          ? "checkmark" : "folder.badge.plus")
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSubscribe(detail) || isSubscribing)
+                .opacity(canSubscribe(detail) ? 1 : 0.55)
+                .accessibilityIdentifier("playlistSubscribe")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        // The white sheet overlaps the header's foot.
+        .padding(.bottom, 34)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            // Darken the artwork backdrop so white text stays readable on
+            // light covers; the backdrop itself is DetailArtworkBackground.
+            LinearGradient(colors: [.black.opacity(0.22), .black.opacity(0.42)],
+                           startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(edges: .top)
+        }
+        .sheet(isPresented: $showFullDescription) {
+            ScenePreservingScrollView {
+                Text(detail.description ?? "")
+                    .padding(Theme.Spacing.page)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            #if os(iOS)
+            .presentationDetents([.medium, .large])
+            #endif
+        }
+    }
+
+    private func phoneCapsuleLabel(title: String, icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+            Text(title)
+                .font(.system(size: 15))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(.white.opacity(0.20), in: Capsule())
+        .contentShape(Capsule())
+    }
+
+    /// Only NetEase playlist ids have a known public page; other platforms
+    /// get no share capsule rather than a wrong link.
+    private func playlistShareURL(_ detail: PlaylistDetail) -> URL? {
+        guard provider == .netease else { return nil }
+        return URL(string: "https://music.163.com/#/playlist?id=\(detail.id)")
+    }
+
+    private func playAllRow(_ detail: PlaylistDetail) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                player.play(tracks: playable, source: detail.playSource,
+                            context: .playlist(id: playlistID, name: detail.name))
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Color(red: 0.925, green: 0.255, blue: 0.255), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("播放全部")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Text(playAllSubtitle(detail))
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                    .contentShape(Rectangle())
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(playable.isEmpty)
+            .opacity(playable.isEmpty ? 0.45 : 1)
+            Spacer(minLength: 0)
+            Menu {
+                Picker("排序方式", selection: $model.sortOrder) {
+                    ForEach(PlaylistTrackSort.allCases, id: \.self) { order in
+                        Text(LocalizedStringKey(order.rawValue)).tag(order)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            #if os(macOS)
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            #endif
+            .accessibilityLabel("排序方式")
+            DownloadCollectionButton(tracks: model.tracks, owner: "playlist:\(playlistID)",
+                                     name: detail.name, enabled: model.canDownloadAll, compact: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 6)
+        .aboveHorizontalScroller()
+    }
+
+    private func playAllSubtitle(_ detail: PlaylistDetail) -> String {
+        let count = detail.trackCount > 0 ? detail.trackCount : model.tracks.count
+        let total = model.tracks.reduce(0.0) { $0 + $1.duration }
+        guard total > 0 else { return String(localized: "\(count)首") }
+        let minutes = Int(total / 60)
+        let duration = minutes >= 60
+            ? (minutes % 60 == 0
+                ? String(localized: "\(minutes / 60)小时")
+                : String(localized: "\(minutes / 60)小时\(minutes % 60)分"))
+            : String(localized: "\(max(minutes, 1))分钟")
+        return String(localized: "\(count)首 · \(duration)")
+    }
+
+    @ViewBuilder
+    private func tracksContent(_ detail: PlaylistDetail, filteredTracks: [Track],
+                               hasSearchQuery: Bool) -> some View {
+        #if os(iOS)
+        if supportsPlaylistSearch && hasSearchQuery && !isCompact {
+            HStack {
+                Text("找到 \(filteredTracks.count) 首匹配歌曲")
+                if !isSearchActive {
+                    Spacer()
+                    Button("清空搜索") { model.filter = "" }
+                }
+            }
+            .font(Theme.Typography.secondary)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Theme.Layout.contentInset)
+            .padding(.top, isCompact ? 0 : Theme.Spacing.component)
+        }
+        #endif
+
+        if hasSearchQuery && filteredTracks.isEmpty && !model.isLoading && !model.isLoadingMore && model.errorMessage == nil {
+            EmptyStateView(icon: "magnifyingglass", title: "没有匹配的歌曲",
+                           subtitle: "试试其他歌名、歌手或专辑")
+                .frame(minHeight: 180)
+        }
+
+        if !filteredTracks.isEmpty {
+            MusicTrackPanel(
+                tracks: filteredTracks,
+                source: detail.playSource,
+                context: .playlist(id: playlistID, name: detail.name),
+                playbackQueue: playable,
+                showsLikeButton: !isLikedPlaylist,
+                showsDuration: !isCompact,
+                showsMoreButton: isCompact,
+                removableFromPlaylistID: isOwnPlaylist ? playlistID : nil,
+                onRemoved: { track in Task { await model.remove(track) } },
+                recommendationContext: recommendationContext,
+                onRecommendationReduced: { model.replaceRecommendation($0, with: $1) }
+            )
+        }
+
+        playlistStatus(detail)
     }
 
     @ViewBuilder
@@ -348,7 +590,7 @@ struct PlaylistDetailView: View {
             playlistMoreMenu(detail)
         }
     }
-    private func playlistMoreMenu(_ detail: PlaylistDetail) -> some View {
+    private func playlistMoreMenu(_ detail: PlaylistDetail, plainLabel: Bool = false) -> some View {
         Menu {
                 if let description = detail.description, !description.isEmpty {
                     Button { showFullDescription = true } label: {
@@ -382,9 +624,18 @@ struct PlaylistDetailView: View {
             DownloadCollectionButton(tracks: model.tracks, owner: "playlist:\(playlistID)", name: detail.name,
                                      enabled: model.canDownloadAll, menuPresentation: true)
         } label: {
-            PlaylistMoreLabel()
+            if plainLabel {
+                Image(systemName: "ellipsis")
+                    .rotationEffect(.degrees(90))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            } else {
+                PlaylistMoreLabel()
+            }
         }
-        .sheet(isPresented: $showFullDescription) {
+        .sheet(isPresented: Binding(get: { showFullDescription && !plainLabel },
+                                    set: { if !$0 { showFullDescription = false } })) {
             ScenePreservingScrollView {
                 Text(detail.description ?? "")
                     .padding(Theme.Spacing.page)
