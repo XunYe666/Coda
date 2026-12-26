@@ -79,7 +79,7 @@ struct LibraryView: View {
                     // official app; the gear stays in the toolbar over it.
                     // Tabs sit right under the header background, like the
                     // official page, instead of a full section gap below it.
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 6) {
                         mineHeader
                         mineTabs
                             .padding(.horizontal, phoneLayout.contentInset)
