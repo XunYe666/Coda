@@ -63,7 +63,11 @@ struct DownloadQualityPicker: View {
                 .font(.app(size: 12.5)).foregroundStyle(.secondary)
                 .padding(.horizontal, 20).padding(.vertical, 12)
         }
+        // Clear glass sheet, same recipe as the tab bar / mini player;
+        // the concentration slider tints it.
+        .compatGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         #if os(iOS)
+        .presentationBackground(.clear)
         .presentationDetents([.fraction(0.58), .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)
