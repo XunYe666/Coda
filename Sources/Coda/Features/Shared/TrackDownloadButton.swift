@@ -6,6 +6,12 @@ import SwiftUI
 struct TrackDownloadButton: View {
     let track: Track
     var isVisible = true
+    /// Touch frame and glyph size; list rows keep the compact default,
+    /// the player passes a 44pt frame to match its other top-bar icon.
+    var frameSize: CGFloat = 24
+    var iconSize: CGFloat = 16
+    var symbolSize: CGFloat = 12
+    var tint: Color? = nil
 
     @ObservedObject private var state: TrackDownloadState
     @State private var isSubmitting = false
@@ -26,10 +32,11 @@ struct TrackDownloadButton: View {
     var body: some View {
         if showsControl {
             TrackDownloadControl(track: track, state: state,
-                                 isSubmitting: $isSubmitting, confirmRemoval: $confirmRemoval, isRemoving: $isRemoving)
+                                 isSubmitting: $isSubmitting, confirmRemoval: $confirmRemoval, isRemoving: $isRemoving,
+                                 frameSize: frameSize, iconSize: iconSize, symbolSize: symbolSize, tint: tint)
         } else {
             Color.clear
-                .frame(width: 24, height: 24)
+                .frame(width: frameSize, height: frameSize)
                 .accessibilityHidden(true)
         }
     }
@@ -41,6 +48,10 @@ private struct TrackDownloadControl: View {
     @Binding var isSubmitting: Bool
     @Binding var confirmRemoval: Bool
     @Binding var isRemoving: Bool
+    var frameSize: CGFloat = 24
+    var iconSize: CGFloat = 16
+    var symbolSize: CGFloat = 12
+    var tint: Color? = nil
 
     private var downloads: DownloadManager { .shared }
     private var status: DownloadStatus? { state.status }
@@ -57,9 +68,10 @@ private struct TrackDownloadControl: View {
     var body: some View {
         Button(action: activate) {
             TrackDownloadButtonIcon(isActive: isActive || isSubmitting, isComplete: isDownloaded && status == nil,
-                                    showsFraction: isActive, progress: state.progress)
-                .foregroundStyle(isDownloaded && status == nil && !isSubmitting ? Color.secondary : Theme.accent)
-                .frame(width: 24, height: 24)
+                                    showsFraction: isActive, progress: state.progress,
+                                    iconSize: iconSize, symbolSize: symbolSize)
+                .foregroundStyle(isDownloaded && status == nil && !isSubmitting ? Color.secondary : (tint ?? Theme.accent))
+                .frame(width: frameSize, height: frameSize)
                 .contentShape(Circle())
         }
         .buttonStyle(.pressable)
@@ -164,9 +176,11 @@ private struct TrackDownloadButtonIcon: View {
     let isComplete: Bool
     let showsFraction: Bool
     @ObservedObject var progress: TrackProgressState
+    var iconSize: CGFloat = 16
+    var symbolSize: CGFloat = 12
 
     var body: some View {
         DownloadButtonIcon(isActive: isActive, isComplete: isComplete, progress: showsFraction ? progress.fraction : nil,
-                           size: 16, symbolSize: 12, completedSymbol: "arrow.down.circle.fill")
+                           size: iconSize, symbolSize: symbolSize, completedSymbol: "arrow.down.circle.fill")
     }
 }

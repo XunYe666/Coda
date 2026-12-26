@@ -175,7 +175,15 @@ struct NetEaseNowPlayingView: View {
 
             Spacer()
 
-            Color.clear.frame(width: 44, height: 44)
+            // Download this song, same 44pt frame and glyph size as the
+            // close chevron opposite so the two icons line up.
+            if let track {
+                TrackDownloadButton(track: track, frameSize: 44, iconSize: 26,
+                                    symbolSize: 19, tint: .white.opacity(0.85))
+                    .id(track.id)
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, 12)
     }
