@@ -18,9 +18,15 @@ struct TrackDownloadButton: View {
     @State private var confirmRemoval = false
     @State private var isRemoving = false
 
-    init(track: Track, state: TrackDownloadState? = nil, isVisible: Bool = true) {
+    init(track: Track, state: TrackDownloadState? = nil, isVisible: Bool = true,
+         frameSize: CGFloat = 24, iconSize: CGFloat = 16, symbolSize: CGFloat = 12,
+         tint: Color? = nil) {
         self.track = track
         self.isVisible = isVisible
+        self.frameSize = frameSize
+        self.iconSize = iconSize
+        self.symbolSize = symbolSize
+        self.tint = tint
         _state = ObservedObject(wrappedValue: state ?? DownloadManager.shared.trackState(for: track.id))
     }
 
