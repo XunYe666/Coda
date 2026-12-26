@@ -818,6 +818,10 @@ public struct IOSMainWindow: View {
     @Namespace private var nowPlayingTransition
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Settings → 播放界面; the NetEase vinyl player hides the dismiss
+    /// handle (its chevron closes the page), the original keeps it.
+    @AppStorage(PlayerInterfaceStyle.storageKey)
+    private var playerInterfaceStyleRaw = PlayerInterfaceStyle.original.rawValue
 
     /// A turned iPhone swaps the tab bar for `LandscapeChromeBar`.
     private var isPhoneLandscape: Bool {
@@ -948,11 +952,18 @@ public struct IOSMainWindow: View {
     @ViewBuilder
     private func systemNowPlayingPresentation(isPresented: Binding<Bool>) -> some View {
         if #available(iOS 16.4, *) {
-            nowPlayingPresentation(isPresented: isPresented)
+            nowPlayingPresentation(isPresented: isPresented,
+                                   showsDismissIndicator: !usesNetEasePlayerStyle)
                 .presentationBackground(.clear)
         } else {
-            nowPlayingPresentation(isPresented: isPresented)
+            nowPlayingPresentation(isPresented: isPresented,
+                                   showsDismissIndicator: !usesNetEasePlayerStyle)
         }
+    }
+
+    private var usesNetEasePlayerStyle: Bool {
+        playerInterfaceStyleRaw == PlayerInterfaceStyle.netease.rawValue
+            && UIDevice.current.userInterfaceIdiom == .phone
     }
 
     /// iOS 16–17 present the player over the full screen through UIKit, so the

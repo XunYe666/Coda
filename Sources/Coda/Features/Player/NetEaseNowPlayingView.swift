@@ -170,11 +170,7 @@ struct NetEaseNowPlayingView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("收起播放页")
 
-            Text(modeLabel)
-                .font(.app(size: 15))
-                .foregroundStyle(.white.opacity(0.65))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
+            Spacer()
 
             Color.clear.frame(width: 44, height: 44)
         }
