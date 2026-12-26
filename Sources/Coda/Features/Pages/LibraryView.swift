@@ -77,10 +77,13 @@ struct LibraryView: View {
                     // No big 我的 title: the profile header's background
                     // runs full-bleed under the status bar, like the
                     // official app; the gear stays in the toolbar over it.
-                    mineHeader
-                    mineTabs
-                        .padding(.horizontal, phoneLayout.contentInset)
-                        .padding(.top, Theme.Spacing.section)
+                    // Tabs sit right under the header background, like the
+                    // official page, instead of a full section gap below it.
+                    VStack(alignment: .leading, spacing: 10) {
+                        mineHeader
+                        mineTabs
+                            .padding(.horizontal, phoneLayout.contentInset)
+                    }
                 } else {
                     // The section spacing, then the account header's top padding.
                     AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)

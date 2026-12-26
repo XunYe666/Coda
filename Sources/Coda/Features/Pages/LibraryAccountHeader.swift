@@ -426,7 +426,7 @@ struct NetEaseMineHeader: View {
         // Clear the status bar and the toolbar row (the settings gear)
         // that float over the background.
         .padding(.top, 54)
-        .padding(.bottom, Theme.Spacing.section)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity)
         .background {
             cardBackground
