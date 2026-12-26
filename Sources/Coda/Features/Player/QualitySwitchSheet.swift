@@ -115,7 +115,7 @@ struct QualitySwitchSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 160)
             } else {
                 if isFallback {
-                    Text("这首歌官方未返回档位，按期望音质切换，播放时自动找能达到的最高音质")
+                    Text("从你的音源找对应音质的版本播放，没有自动回退到能达到的最高音质")
                         .font(.app(size: 12.5))
                         .foregroundStyle(.white.opacity(0.5))
                 }
@@ -343,23 +343,12 @@ struct QualitySwitchSheet: View {
 
     // MARK: - Data and actions
 
+    /// The tiers are plain options, not tied to the official catalogue:
+    /// every tier is always shown, and choosing one resolves through the
+    /// user's custom sources (see `choose`).
     private func load() async {
-        guard DownloadManager.shared.network.connected else {
-            state = .failed(String(localized: "没有网络连接"))
-            return
-        }
-        do {
-            let loaded = try await MusicLibrary.songAudioQualityOptions(id: track.id)
-            guard !Task.isCancelled else { return }
-            options = track.provider.descriptor.namesOwnQualityTiers
-                ? loaded : AudioQualityOption.unified(loaded)
-            if options.isEmpty { useFallbackTiers() }
-            state = .loaded
-        } catch {
-            guard !Task.isCancelled else { return }
-            useFallbackTiers()
-            state = .loaded
-        }
+        useFallbackTiers()
+        state = .loaded
     }
 
     private func useFallbackTiers() {
