@@ -67,6 +67,9 @@ struct NetEaseNowPlayingView: View {
                     }
                     NowPlayingScrubber(trackHeight: 2, tint: .white)
                         .padding(.horizontal, 24)
+                        // Only the scrubber sits higher; the rows around
+                        // it keep their places.
+                        .offset(y: -14)
                     transportRow
                     bottomRow
                 }
@@ -74,7 +77,7 @@ struct NetEaseNowPlayingView: View {
                 // home indicator at the bottom; the backdrop itself runs
                 // edge to edge (see ignoresSafeArea below).
                 .padding(.top, geo.safeAreaInsets.top + 36)
-                .padding(.bottom, geo.safeAreaInsets.bottom + 54)
+                .padding(.bottom, geo.safeAreaInsets.bottom + 38)
             }
             // Pin to the screen size: an intrinsically-wide backdrop image
             // otherwise stretches the ZStack and pushes every control
