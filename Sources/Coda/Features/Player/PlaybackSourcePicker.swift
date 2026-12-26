@@ -11,10 +11,6 @@ import SwiftUI
 /// current position; the best is marked.
 struct PlaybackSourcePicker: View {
     let track: Track
-    /// 音质切换: only the song's own platform tiers and the quality
-    /// preference, opened from the player's quality badge. The full
-    /// 音源优选 comparison is opened from Settings.
-    var qualityOnly = false
     @EnvironmentObject private var player: PlayerService
     @ObservedObject private var settings = SettingsManager.shared
     @StateObject private var search: DownloadSourceSearch
@@ -85,10 +81,6 @@ struct PlaybackSourcePicker: View {
                     }
                     .padding(.vertical, 2)
                 }
-                if qualityOnly {
-                    officialSection
-                    PlaybackQualitySection()
-                } else {
                 // Without a custom source the mode has nothing to choose
                 // between; it stays only to undo a third-party-only setting.
                 if hasCustomSources || settings.playbackSourceMode == .custom {
@@ -113,11 +105,10 @@ struct PlaybackSourcePicker: View {
                         choose(.custom(pin))
                     }
                 }
-                }
             }
             .pageFormRows()
             .pageFormStyle()
-            .navigationTitle(qualityOnly ? "音质切换" : "音源优选")
+            .navigationTitle("音源优选")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -125,7 +116,7 @@ struct PlaybackSourcePicker: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }
                 }
-                if hasCustomSources && !qualityOnly {
+                if hasCustomSources {
                     ToolbarItem(placement: .primaryAction) {
                         Button { search.start() } label: { Label("查询其余", systemImage: "magnifyingglass") }
                             .disabled(search.isSearching || !search.hasUnasked)
@@ -136,7 +127,7 @@ struct PlaybackSourcePicker: View {
             .disabled(player.isSwitchingAudioQuality)
             .overlay {
                 if player.isSwitchingAudioQuality {
-                    ProgressView(qualityOnly ? "正在切换音质…" : "正在切换音源…")
+                    ProgressView("正在切换音源…")
                         .padding(16)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
@@ -193,7 +184,6 @@ struct PlaybackSourcePicker: View {
 
     /// Reads the song's local files; their bitrates are measured off the main thread.
     private func loadLocal() async {
-        guard !qualityOnly else { return }
         let track = track
         let files = (try? await OfflineStore.shared.playableCopies(accountScope: DownloadManager.scope, trackID: track.id)) ?? []
         let entry = try? await AudioCache.shared.storedEntry(for: track.id)
@@ -614,7 +604,7 @@ struct PlaybackSourcePicker: View {
     /// The platforms are asked on every open; they count against no quota.
     private func reloadOfficial() {
         Task { await loadOfficial() }
-        if !qualityOnly { Task { await loadPlatforms() } }
+        Task { await loadPlatforms() }
     }
 
     private func apply(_ best: Best) {

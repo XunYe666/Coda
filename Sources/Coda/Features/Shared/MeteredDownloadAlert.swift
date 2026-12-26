@@ -119,9 +119,15 @@ struct MeteredDownloadAlert: ViewModifier {
             .background(Color.clear.sheet(item: Binding(get: { enabled ? center.playbackSourceRequest : nil }, set: {
                 if enabled, $0 == nil { center.playbackSourceRequest = nil }
             })) { request in
-                PlaybackSourcePicker(track: request.track, qualityOnly: request.qualityOnly)
-                    .environmentObject(PlayerService.shared)
-                    .modifier(FollowsAppAppearance())
+                Group {
+                    if request.qualityOnly {
+                        QualitySwitchSheet(track: request.track)
+                    } else {
+                        PlaybackSourcePicker(track: request.track)
+                    }
+                }
+                .environmentObject(PlayerService.shared)
+                .modifier(FollowsAppAppearance())
             })
     }
 
