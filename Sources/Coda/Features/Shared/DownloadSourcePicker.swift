@@ -67,10 +67,9 @@ struct DownloadQualityPicker: View {
         // the concentration slider tints it.
         .compatGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         #if os(iOS)
-        .presentationBackground(.clear)
+        .modifier(ClearSheetBackground())
         .presentationDetents([.fraction(0.58), .large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(24)
         #else
         .frame(width: 400, height: 520)
         #endif
@@ -233,5 +232,24 @@ struct SourceOptionLabel: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+
+/// iOS 16.4+ sheet chrome: clear background so the glass shows through,
+/// rounded corners to match. Older systems keep the default sheet.
+private struct ClearSheetBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 16.4, *) {
+            content
+                .presentationBackground(.clear)
+                .presentationCornerRadius(24)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
