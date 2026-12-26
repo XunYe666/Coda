@@ -566,6 +566,17 @@ private struct NetEaseLyricsColumn: View {
                 .padding(.horizontal, 36)
                 .padding(.vertical, 240)
             }
+            // Lines fade out at the top and bottom edges, official-style,
+            // instead of cutting off hard against the status bar.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 110)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 70)
+                }
+            }
             .onAppear { scrollToActive(proxy, animated: false) }
             .onChange(of: cursor.activeIndex) { _ in
                 scrollToActive(proxy, animated: !reduceMotion)
