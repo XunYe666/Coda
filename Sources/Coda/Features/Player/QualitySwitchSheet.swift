@@ -14,6 +14,10 @@ struct QualitySwitchSheet: View {
     @State private var state = LoadState.loading
     @State private var expanded = false
     @State private var showsNetworkSettings = false
+    /// The official interface returned no tiers (a local, podcast or
+    /// cross-platform track): show every tier as an expected-quality
+    /// choice instead of an empty sheet.
+    @State private var isFallback = false
 
     private enum LoadState: Equatable {
         case loading, loaded, failed(String)
@@ -110,6 +114,11 @@ struct QualitySwitchSheet: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .frame(maxWidth: .infinity, minHeight: 160)
             } else {
+                if isFallback {
+                    Text("这首歌官方未返回档位，按期望音质切换，播放时自动找能达到的最高音质")
+                        .font(.app(size: 12.5))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
                 if !cardOptions.isEmpty {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(cardOptions) { option in card(option) }
@@ -184,9 +193,11 @@ struct QualitySwitchSheet: View {
     }
 
     private func isCurrent(_ quality: AudioQuality) -> Bool {
-        guard player.currentTrack?.id == track.id,
-              player.currentExternalSourceID == nil,
-              !player.playsDownloadedCopy, !player.playsCachedCopy else { return false }
+        guard player.currentTrack?.id == track.id else { return false }
+        if !isFallback {
+            guard player.currentExternalSourceID == nil,
+                  !player.playsDownloadedCopy, !player.playsCachedCopy else { return false }
+        }
         if let served = player.servedQuality.flatMap(AudioQuality.init(rawValue:)) {
             return served == quality
         }
@@ -346,13 +357,19 @@ struct QualitySwitchSheet: View {
             guard !Task.isCancelled else { return }
             options = track.provider.descriptor.namesOwnQualityTiers
                 ? loaded : AudioQualityOption.unified(loaded)
+            if options.isEmpty { useFallbackTiers() }
             state = .loaded
-        } catch let restriction as PlaybackRestriction {
-            guard !Task.isCancelled else { return }
-            state = .failed(restriction.reason)
         } catch {
             guard !Task.isCancelled else { return }
-            state = .failed(PlaybackFailure.describe(error))
+            useFallbackTiers()
+            state = .loaded
+        }
+    }
+
+    private func useFallbackTiers() {
+        isFallback = true
+        options = AudioQuality.allCases.map {
+            AudioQualityOption(quality: $0, title: $0.displayName)
         }
     }
 
@@ -360,7 +377,7 @@ struct QualitySwitchSheet: View {
     /// expected quality and playback moves to it at the current position.
     private func choose(_ quality: AudioQuality) {
         guard player.currentTrack?.id == track.id, !isCurrent(quality) else { return }
-        if player.currentExternalSourceID == nil, !player.playsDownloadedCopy {
+        if isFallback || (player.currentExternalSourceID == nil && !player.playsDownloadedCopy) {
             Task { await player.switchAudioQuality(to: quality, alwaysHighest: false) }
         } else {
             settings.alwaysHighestAudioQuality = false
