@@ -74,7 +74,7 @@ struct NetEaseNowPlayingView: View {
                 // home indicator at the bottom; the backdrop itself runs
                 // edge to edge (see ignoresSafeArea below).
                 .padding(.top, geo.safeAreaInsets.top + 36)
-                .padding(.bottom, geo.safeAreaInsets.bottom + 38)
+                .padding(.bottom, geo.safeAreaInsets.bottom + 54)
             }
             // Pin to the screen size: an intrinsically-wide backdrop image
             // otherwise stretches the ZStack and pushes every control
