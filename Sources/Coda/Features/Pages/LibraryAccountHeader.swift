@@ -451,15 +451,20 @@ struct NetEaseMineHeader: View {
             // its own aspect height and spills past the header's bottom
             // over the tabs and playlist rows below.
             GeometryReader { geo in
+                // Taller than the header and shifted up, so the photo runs
+                // under the status bar and toolbar; the bottom edge stays
+                // exactly at the header's bottom.
                 ZStack {
                     Image(platformImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
+                        .frame(width: geo.size.width, height: geo.size.height + 160)
                         .clipped()
                     LinearGradient(colors: [.black.opacity(0.32), .black.opacity(0.12)],
                                    startPoint: .top, endPoint: .bottom)
+                        .frame(width: geo.size.width, height: geo.size.height + 160)
                 }
+                .offset(y: -80)
             }
         } else {
             LinearGradient(colors: [Color(red: 0.56, green: 0.59, blue: 0.64),
