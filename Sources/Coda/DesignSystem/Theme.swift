@@ -292,8 +292,10 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
     @AppStorage(GlassSurfaceStyle.opacityStorageKey)
     private var glassOpacity = GlassSurfaceStyle.defaultOpacity
 
-    /// Clear glass tinted toward white (light) or black (dark) by the
-    /// user's concentration: 0 stays pure clear, higher reads frosted.
+    /// Regular (frosted) glass tinted toward white (light) or black
+    /// (dark) by the user's concentration. The regular variant carries
+    /// the strong backdrop blur and bright rim; the slider only steers
+    /// how much tint sits on top of it.
     /// AppStorage drives re-render, so dragging the settings slider
     /// restyles every floating glass surface at once.
     #if compiler(>=6.2)
@@ -302,10 +304,10 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
         let opacity = GlassSurfaceStyle.clampedOpacity(glassOpacity)
         let tint = (colorScheme == .dark ? Color.black : Color.white).opacity(opacity * 0.9)
         switch (interactive, opacity > 0) {
-        case (true, true): return .clear.tint(tint).interactive()
-        case (true, false): return .clear.interactive()
-        case (false, true): return .clear.tint(tint)
-        case (false, false): return .clear
+        case (true, true): return .regular.tint(tint).interactive()
+        case (true, false): return .regular.interactive()
+        case (false, true): return .regular.tint(tint)
+        case (false, false): return .regular
         }
     }
     #endif

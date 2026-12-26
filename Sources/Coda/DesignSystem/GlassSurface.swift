@@ -15,7 +15,7 @@ enum GlassSurfaceStyle {
     static let opacityRange: ClosedRange<Double> = 0...0.6
 
     static let lightHighlightOpacity = 0.80
-    static let darkHighlightOpacity = 0.45
+    static let darkHighlightOpacity = 0.65
 
     static func clampedOpacity(_ value: Double) -> Double {
         min(max(value, opacityRange.lowerBound), opacityRange.upperBound)
@@ -105,7 +105,7 @@ struct LegacyGlassBackground<S: Shape>: View {
         // diffused and grey than iOS's. Keep this surface self-contained.
         shape.fill(Color(nsColor: .windowBackgroundColor))
         #else
-        shape.fill(.ultraThinMaterial)
+        shape.fill(.regularMaterial)
         #endif
     }
 

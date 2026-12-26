@@ -215,7 +215,7 @@ struct NetEaseNowPlayingView: View {
     }
 
     private func disc(width: CGFloat) -> some View {
-        let size = min(max(width - 52, 240), 356)
+        let size = min(max(width - 76, 232), 328)
         return ZStack(alignment: .topTrailing) {
             Button {
                 withAnimation(.easeInOut(duration: 0.25)) { showsLyrics = true }
