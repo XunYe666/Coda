@@ -911,6 +911,7 @@ final class PlayerService: ObservableObject {
         let settings = SettingsManager.shared
         switch choice {
         case .platform(let id, let quality)?: return (id, quality)
+        case .customQuality(let quality)?: return (.custom, quality)
         case nil:
             guard let id = currentExternalSourceID ?? (settings.playbackSourceMode == .custom ? .custom : nil) else { return nil }
             return (id, settings.preferredPlaybackQuality)
@@ -973,7 +974,9 @@ final class PlayerService: ObservableObject {
                 guard !Task.isCancelled, generation == resolveGeneration,
                       currentTrack?.id == track.id, scope == offlineAccountScope else { return }
                 guard let resolved = resolution.source else {
-                    if choice != nil {
+                    if case .customQuality = choice {
+                        ToastCenter.shared.show("你的音源里没找到这首歌，继续原音质播放")
+                    } else if choice != nil {
                         let reason = resolution.failures.first?.reason ?? String(localized: "没有找到这首歌")
                         ToastCenter.shared.show(String(localized: "该音源暂时无法播放：\(reason)"))
                     } else {

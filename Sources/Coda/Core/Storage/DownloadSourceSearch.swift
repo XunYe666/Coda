@@ -343,6 +343,9 @@ enum PlaybackSourceChoice: Equatable, Sendable {
     /// The track's own platform, at a tier.
     case official(AudioQuality)
     case custom(CustomSourcePin)
+    /// The user's custom sources as a whole, asked for a tier: the best
+    /// version at that tier wins, lower tiers are the fallback.
+    case customQuality(AudioQuality)
     /// Another enabled platform's stream of the same song, at a tier.
     case platform(AudioSourceID, AudioQuality)
     /// A downloaded copy on this device, by its record id.

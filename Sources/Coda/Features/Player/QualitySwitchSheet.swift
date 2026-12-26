@@ -194,10 +194,6 @@ struct QualitySwitchSheet: View {
 
     private func isCurrent(_ quality: AudioQuality) -> Bool {
         guard player.currentTrack?.id == track.id else { return false }
-        if !isFallback {
-            guard player.currentExternalSourceID == nil,
-                  !player.playsDownloadedCopy, !player.playsCachedCopy else { return false }
-        }
         if let served = player.servedQuality.flatMap(AudioQuality.init(rawValue:)) {
             return served == quality
         }
@@ -373,16 +369,19 @@ struct QualitySwitchSheet: View {
         }
     }
 
-    /// Same as choosing the official tier in 音源优选: it becomes the
-    /// expected quality and playback moves to it at the current position.
+    /// The tier becomes the expected quality, and playback moves to the
+    /// best version the user's own custom sources serve at that tier
+    /// (lower tiers are the fallback inside the custom resolution; if
+    /// they have nothing, the current stream keeps playing). Only with
+    /// no custom source enabled does it switch on the official stream.
     private func choose(_ quality: AudioQuality) {
         guard player.currentTrack?.id == track.id, !isCurrent(quality) else { return }
-        if isFallback || (player.currentExternalSourceID == nil && !player.playsDownloadedCopy) {
-            Task { await player.switchAudioQuality(to: quality, alwaysHighest: false) }
+        settings.alwaysHighestAudioQuality = false
+        settings.audioQuality = quality
+        if CustomSourceStore.shared.hasEnabledSources {
+            Task { await player.switchSource(to: .customQuality(quality)) }
         } else {
-            settings.alwaysHighestAudioQuality = false
-            settings.audioQuality = quality
-            Task { await player.switchSource(to: .official(quality)) }
+            Task { await player.switchAudioQuality(to: quality, alwaysHighest: false) }
         }
     }
 }
