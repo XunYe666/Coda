@@ -17,6 +17,8 @@ enum SettingsPage: Hashable {
     /// Imported custom font selection.
     case font
     case autoMix
+    /// 音源优选: source mode, quality preference, current song's sources.
+    case playbackSource
     case customSources
     case plugins
     case storage
@@ -63,6 +65,7 @@ struct SettingsView: View {
             }
 
             Section {
+                SettingsPageLink(page: .playbackSource, title: "音源优选", systemImage: "waveform")
                 SettingsPageLink(page: .customSources, title: "自定义源管理", systemImage: "waveform.badge.plus")
                 PluginsSettingsLink()
             }
@@ -101,6 +104,7 @@ struct SettingsPageView: View {
         case .glassOpacity: GlassOpacitySettingsPage()
         case .font: FontSettingsPage()
         case .autoMix: AutoMixSettingsPage()
+        case .playbackSource: PlaybackSourceSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
         case .plugins: PluginsView()
         case .storage: StorageSettingsPage()
@@ -136,6 +140,45 @@ struct SettingsPageLink<Status: View>: View {
 extension SettingsPageLink where Status == EmptyView {
     init(page: SettingsPage, title: LocalizedStringKey, systemImage: String) {
         self.init(page: page, title: title, systemImage: systemImage) { EmptyView() }
+    }
+}
+
+
+/// 音源优选 in Settings: the source mode and quality preference, plus the
+/// full per-song source comparison for whatever is playing. The player's
+/// quality badge opens 音质切换 instead.
+private struct PlaybackSourceSettingsPage: View {
+    @ObservedObject private var player = PlayerService.shared
+    @ObservedObject private var settings = SettingsManager.shared
+    @ObservedObject private var customSources = CustomSourceStore.shared
+
+    var body: some View {
+        SettingsPageForm {
+            if customSources.hasEnabledSources || settings.playbackSourceMode == .custom {
+                PlaybackSourceModeSection()
+            }
+            PlaybackQualitySection()
+            Section {
+                if let track = player.currentTrack {
+                    Button {
+                        MeteredDownloadCenter.shared.playbackSourceRequest =
+                            DownloadSourceRequest(track: track)
+                    } label: {
+                        Label("当前歌曲的音源优选", systemImage: "waveform")
+                    }
+                    Text(track.name)
+                        .font(.appText(.footnote))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                } else {
+                    Text("没有正在播放的歌曲")
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("比对本地文件、各已启用平台与自定义音源，切换到音质最高的一个，只影响当前歌曲。播放器里点音质只切换音质。")
+            }
+        }
+        .settingsPageTitle("音源优选")
     }
 }
 
@@ -187,7 +230,7 @@ private struct GlassOpacitySettingsPage: View {
                     }
                 }
             } footer: {
-                Text("作用于底栏、播放条等浮动玻璃，拖动即时生效；面板类材质不受影响。")
+                Text("作用于底栏、播放条等浮动玻璃的染色深浅，拖动即时生效。")
             }
 
             Section {

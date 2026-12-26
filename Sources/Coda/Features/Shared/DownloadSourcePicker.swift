@@ -4,6 +4,8 @@ import SwiftUI
 struct DownloadSourceRequest: Identifiable {
     let id = UUID()
     let track: Track
+    /// 音质切换 only (the player badge), not the full 音源优选 page.
+    var qualityOnly = false
 }
 
 /// The sheet a single-song download opens: every enabled custom source on

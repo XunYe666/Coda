@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The served-quality badge under the scrubber. Tapping it opens 音源优选,
-/// where the quality preference, the platform's tiers and every custom
-/// source's answers live together. While AutoMix hands over to the next
+/// The served-quality badge under the scrubber. Tapping it opens 音质切换:
+/// the song's own platform tiers and the quality preference. 音源优选
+/// (every source compared) lives in Settings. While AutoMix hands over to the next
 /// song, the badge gives way to MeloX's 混音中 status pill.
 struct NowPlayingQualityControl: View {
     @EnvironmentObject private var player: PlayerService
@@ -66,15 +66,15 @@ struct NowPlayingQualityControl: View {
     /// fallback can match the visible badge exactly.
     var visibleFrame: Binding<CGRect>? = nil
 
-    /// Opens 音源优选 for the current track; shared with the scrubber row's
+    /// Opens 音质切换 for the current track; shared with the scrubber row's
     /// finger fallback (see `NowPlayingScrubber`).
     @MainActor static func open(player: PlayerService) {
         // The 混音中 status is not a control: the scrubber row's finger
         // fallback, which still holds the badge's last frame, must not open
-        // 音源优选 through it mid-hand-over.
+        // 音质切换 through it mid-hand-over.
         guard let track = player.currentTrack, !player.isSwitchingAudioQuality,
               !player.autoMixStatus.isActive else { return }
-        MeteredDownloadCenter.shared.playbackSourceRequest = DownloadSourceRequest(track: track)
+        MeteredDownloadCenter.shared.playbackSourceRequest = DownloadSourceRequest(track: track, qualityOnly: true)
     }
 
     private var qualityButton: some View {
@@ -112,7 +112,7 @@ struct NowPlayingQualityControl: View {
         .disabled(player.currentTrack == nil || player.isSwitchingAudioQuality)
         .accessibilityLabel("当前音质")
         .accessibilityValue(title)
-        .accessibilityHint("打开音源优选，选择音质或音源")
+        .accessibilityHint("打开音质切换")
         .accessibilityIdentifier("nowPlayingAudioQuality")
     }
 }
