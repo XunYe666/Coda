@@ -27,16 +27,18 @@ enum PlayerInterfaceStyle: String, CaseIterable, Identifiable {
 }
 
 #if os(iOS)
-/// NetEase-style player: blurred artwork backdrop, spinning vinyl with a
-/// tonearm, one lyric line under the disc (tap the disc for full lyrics),
-/// then the usual actions, scrubber and transport. Playback, lyrics,
-/// queue, comments and favorites all reuse the original player's parts.
+/// NetEase-style player, laid out like the official app: mode label up
+/// top, big spinning vinyl with a bent tonearm, title/artist with the
+/// heart and comment buttons under the disc, thin white scrubber, plain
+/// transport glyphs and a small icon row at the bottom. Tap the disc for
+/// full lyrics. Playback, lyrics, queue, comments and favorites all
+/// reuse the original player's parts; counts the platform does not
+/// report (likes/comments) are not invented.
 struct NetEaseNowPlayingView: View {
     let onOpenDestination: (Destination) -> Void
     let onClose: () -> Void
 
     @EnvironmentObject private var player: PlayerService
-    @ObservedObject private var cursor = PlayerService.shared.lyricsCursor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showsLyrics = false
@@ -59,14 +61,12 @@ struct NetEaseNowPlayingView: View {
                     middle(width: geo.size.width)
                         .frame(maxHeight: .infinity)
                     if !showsLyrics {
-                        currentLyricLine
-                            .padding(.horizontal, 32)
-                            .padding(.bottom, 10)
+                        titleRow
                     }
-                    actionRow
-                    NowPlayingScrubber(tint: Theme.accent)
+                    NowPlayingScrubber(trackHeight: 2, tint: .white)
                         .padding(.horizontal, 24)
                     transportRow
+                    bottomRow
                 }
                 // Clear the status bar + dismiss handle at the top and the
                 // home indicator at the bottom; the backdrop itself runs
@@ -145,8 +145,8 @@ struct NetEaseNowPlayingView: View {
             .frame(width: size.width, height: size.height)
             .clipped()
             .blur(radius: 60)
-            .opacity(0.75)
-            Color.black.opacity(0.45)
+            .opacity(0.65)
+            Color.black.opacity(0.58)
         }
         .frame(width: size.width, height: size.height)
         .ignoresSafeArea()
@@ -157,49 +157,26 @@ struct NetEaseNowPlayingView: View {
     // MARK: - Top bar
 
     private var topBar: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(spacing: 8) {
             Button(action: onClose) {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("收起播放页")
 
-            VStack(spacing: 3) {
-                Text(track?.name ?? "")
-                    .font(.app(size: 17, weight: .bold))
-                    .lineLimit(1)
-                if let track {
-                    HStack(spacing: 2) {
-                        NowPlayingTrackDestinationLinks(
-                            track: track,
-                            font: .app(size: 13),
-                            color: .white.opacity(0.75),
-                            onOpenDestination: onOpenDestination
-                        )
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.75))
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
+            Text(modeLabel)
+                .font(.app(size: 15))
+                .foregroundStyle(.white.opacity(0.65))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
 
-            if let track {
-                NowPlayingTrackMoreMenu(
-                    track: track,
-                    tint: .white,
-                    onOpenDestination: onOpenDestination
-                )
-                .frame(width: 44, height: 44)
-            } else {
-                Color.clear.frame(width: 44, height: 44)
-            }
+            Color.clear.frame(width: 44, height: 44)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 12)
     }
 
     // MARK: - Disc / lyrics
@@ -238,7 +215,7 @@ struct NetEaseNowPlayingView: View {
     }
 
     private func disc(width: CGFloat) -> some View {
-        let size = min(max(width - 84, 220), 330)
+        let size = min(max(width - 52, 240), 356)
         return ZStack(alignment: .topTrailing) {
             Button {
                 withAnimation(.easeInOut(duration: 0.25)) { showsLyrics = true }
@@ -259,7 +236,7 @@ struct NetEaseNowPlayingView: View {
         }
         .frame(width: size, height: size)
         .frame(maxWidth: .infinity)
-        .padding(.top, 26)
+        .padding(.top, 54)
     }
 
     private func vinyl(size: CGFloat) -> some View {
@@ -268,9 +245,9 @@ struct NetEaseNowPlayingView: View {
                 .fill(Color(red: 0.07, green: 0.07, blue: 0.08))
                 .overlay(Circle().stroke(.white.opacity(0.10), lineWidth: 6))
                 .shadow(color: .black.opacity(0.5), radius: 24, y: 14)
-            ForEach([0.93, 0.86, 0.79, 0.72], id: \.self) { fraction in
+            ForEach([0.95, 0.90, 0.85, 0.80, 0.75], id: \.self) { fraction in
                 Circle()
-                    .stroke(.white.opacity(0.07), lineWidth: 1.5)
+                    .stroke(.white.opacity(0.05), lineWidth: 1.5)
                     .frame(width: size * fraction, height: size * fraction)
             }
             CachedAsyncImage(url: artworkURL, animated: false) {
@@ -280,7 +257,7 @@ struct NetEaseNowPlayingView: View {
                         .foregroundStyle(.white.opacity(0.4))
                 }
             }
-            .frame(width: size * 0.62, height: size * 0.62)
+            .frame(width: size * 0.68, height: size * 0.68)
             .clipShape(Circle())
             Circle()
                 .fill(.white.opacity(0.9))
@@ -289,33 +266,53 @@ struct NetEaseNowPlayingView: View {
         .frame(width: size, height: size)
     }
 
-    /// Pivot at the disc's top-right; the arm rests on the grooves while
-    /// playing and lifts away when paused.
+    /// Bent tonearm like the official app: the pivot sits above the disc
+    /// right of centre, the arm curves down to a cartridge at the disc's
+    /// top-right edge. Playing, the cartridge rests on the grooves;
+    /// paused, the whole arm swings right and lifts off the disc.
     private func tonearm(discSize: CGFloat) -> some View {
-        let length = discSize * 0.52
-        return VStack(spacing: 0) {
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.85, green: 0.85, blue: 0.88))
-                    .frame(width: 34, height: 34)
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
-                Circle()
-                    .fill(Color(red: 0.45, green: 0.45, blue: 0.5))
-                    .frame(width: 14, height: 14)
+        // Local canvas; the pivot is the rotation anchor.
+        let pivot = CGPoint(x: 62, y: 26)
+        return ZStack {
+            Path { path in
+                path.move(to: pivot)
+                path.addCurve(to: CGPoint(x: 138, y: 96),
+                              control1: CGPoint(x: 92, y: 58),
+                              control2: CGPoint(x: 104, y: 78))
+                path.addLine(to: CGPoint(x: 166, y: 104))
             }
-            Capsule()
-                .fill(Color(red: 0.88, green: 0.88, blue: 0.9))
-                .frame(width: 7, height: length)
-                .overlay(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color(red: 0.88, green: 0.88, blue: 0.9))
-                        .frame(width: 20, height: 26)
-                        .offset(y: 8)
+            .stroke(Color(red: 0.92, green: 0.92, blue: 0.94),
+                    style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+
+            // Cartridge at the arm's end.
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color(red: 0.92, green: 0.92, blue: 0.94))
+                .frame(width: 36, height: 17)
+                .overlay(alignment: .trailing) {
+                    HStack(spacing: 2) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Rectangle().fill(.black.opacity(0.35)).frame(width: 1.5, height: 9)
+                        }
+                    }
+                    .padding(.trailing, 4)
                 }
+                .rotationEffect(.degrees(14))
+                .position(x: 176, y: 108)
+
+            // Pivot: dark seat, white cap, grey centre.
+            Circle().fill(.black.opacity(0.35)).frame(width: 36, height: 36)
+                .position(pivot)
+            Circle().fill(Color(red: 0.93, green: 0.93, blue: 0.95)).frame(width: 24, height: 24)
+                .position(pivot)
+            Circle().fill(Color(red: 0.62, green: 0.62, blue: 0.66)).frame(width: 9, height: 9)
+                .position(pivot)
         }
-        .rotationEffect(.degrees(player.isPlaying ? 27 : 6), anchor: .top)
+        .frame(width: 200, height: 130)
+        .rotationEffect(.degrees(player.isPlaying ? 13 : 0),
+                        anchor: UnitPoint(x: pivot.x / 200, y: pivot.y / 130))
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.55), value: player.isPlaying)
-        .offset(x: 6, y: -30)
+        .offset(x: discSize * 0.10, y: -104)
     }
 
     private func rotationAngle(at date: Date) -> Double {
@@ -324,66 +321,119 @@ struct NetEaseNowPlayingView: View {
         return rotationBase + date.timeIntervalSince(rotationStart) * 18
     }
 
-    private var currentLyricLine: some View {
-        let line = cursor.activeIndex.flatMap { index -> String? in
-            guard let lines = player.lyrics?.lines, lines.indices.contains(index) else { return nil }
-            let text = lines[index].text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? nil : text
-        }
-        return Text(line ?? "点唱片看歌词")
-            .font(.app(size: 15))
-            .foregroundStyle(.white.opacity(line == nil ? 0.45 : 0.92))
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .frame(height: 22)
-            .animation(.easeInOut(duration: 0.25), value: line)
-    }
+    // MARK: - Title / actions
 
-    // MARK: - Actions
+    /// Song title and artist on the left, heart and comments on the
+    /// right, like the official app. No like/comment counts: the
+    /// platform data Coda holds does not carry them.
+    private var titleRow: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(track?.name ?? "")
+                    .font(.app(size: 20, weight: .semibold))
+                    .lineLimit(1)
+                if let track {
+                    HStack(spacing: 2) {
+                        NowPlayingTrackDestinationLinks(
+                            track: track,
+                            font: .app(size: 14),
+                            color: .white.opacity(0.65),
+                            onOpenDestination: onOpenDestination
+                        )
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.65))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-    private var actionRow: some View {
-        HStack(spacing: 0) {
             if let track {
                 PlayerFavoriteButton(
-                    track: track, size: 24, side: 48, tint: .white,
+                    track: track, size: 26, side: 48, tint: .white,
                     onOpen: { showAddToPlaylist = true }
                 )
-                .frame(maxWidth: .infinity)
             }
             Button {
                 if let track { comments = SongCommentsStore(track: track) }
             } label: {
                 Image(systemName: "text.bubble")
-                    .font(.system(size: 22))
+                    .font(.system(size: 24))
+                    .foregroundStyle(.white.opacity(0.9))
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("歌曲评论")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 4)
+        .padding(.bottom, 16)
+    }
+
+    /// Small icon row under the transport: playback device, share,
+    /// lyrics, add to playlist, more — the official app's bottom row,
+    /// mapped to functions Coda actually has.
+    private var bottomRow: some View {
+        HStack(spacing: 0) {
+            CurrentPlaybackDeviceButton(showsName: false,
+                                        tint: .white.opacity(0.75),
+                                        iconSize: 20)
+                .frame(maxWidth: .infinity)
+
+            Group {
+                if let url = track?.musicShareURL {
+                    ShareLink(item: url) {
+                        bottomIcon("square.and.arrow.up")
+                    }
+                    .accessibilityLabel("分享")
+                } else {
+                    bottomIcon("square.and.arrow.up").opacity(0.35)
+                }
+            }
             .frame(maxWidth: .infinity)
 
-            if let url = track?.musicShareURL {
-                ShareLink(item: url) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 21))
-                        .frame(width: 48, height: 48)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("分享")
-                .frame(maxWidth: .infinity)
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) { showsLyrics.toggle() }
+            } label: {
+                bottomIcon(showsLyrics ? "quote.bubble.fill" : "quote.bubble")
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("歌词")
+            .frame(maxWidth: .infinity)
 
-            if let track {
-                NowPlayingTrackMoreMenu(
-                    track: track,
-                    tint: .white,
-                    onOpenDestination: onOpenDestination
-                )
-                .frame(maxWidth: .infinity)
+            Button {
+                if track != nil { showAddToPlaylist = true }
+            } label: {
+                bottomIcon("text.badge.plus")
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("添加到歌单")
+            .frame(maxWidth: .infinity)
+
+            Group {
+                if let track {
+                    NowPlayingTrackMoreMenu(
+                        track: track,
+                        tint: .white.opacity(0.75),
+                        onOpenDestination: onOpenDestination
+                    )
+                } else {
+                    bottomIcon("ellipsis").opacity(0.35)
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 2)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+    }
+
+    private func bottomIcon(_ icon: String) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(.white.opacity(0.75))
+            .frame(width: 48, height: 44)
+            .contentShape(Rectangle())
     }
 
     // MARK: - Transport
@@ -392,51 +442,52 @@ struct NetEaseNowPlayingView: View {
         HStack(spacing: 0) {
             Button(action: cycleMode) {
                 Image(systemName: modeIcon)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(modeActive ? Theme.accent : .white)
-                    .frame(width: 52, height: 52)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(modeActive ? Theme.accent : .white.opacity(0.85))
+                    .frame(width: 52, height: 56)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(modeLabel)
             .frame(maxWidth: .infinity)
 
-            transportButton("backward.fill", size: 30, label: "上一首") { player.previous() }
+            transportButton("backward.end.fill", size: 27, label: "上一首") { player.previous() }
             Button {
                 player.togglePlayPause()
             } label: {
-                ZStack {
-                    Circle().stroke(.white.opacity(0.85), lineWidth: 1.5)
+                Group {
                     if player.showsPlaybackLoading {
                         ProgressView().tint(.white)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 26))
-                            .offset(x: player.isPlaying ? 0 : 2)
+                            .font(.system(size: 42))
+                            .offset(x: player.isPlaying ? 0 : 3)
                     }
                 }
-                .frame(width: 62, height: 62)
-                .contentShape(Circle())
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: 64, height: 64)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
             .frame(maxWidth: .infinity)
 
-            transportButton("forward.fill", size: 30, label: "下一首") { player.next() }
+            transportButton("forward.end.fill", size: 27, label: "下一首") { player.next() }
 
             Button {
                 showsQueue = true
             } label: {
                 Image(systemName: "list.bullet")
-                    .font(.system(size: 20, weight: .medium))
-                    .frame(width: 52, height: 52)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 52, height: 56)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("播放队列")
             .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
     }
 
     private func transportButton(_ icon: String, size: CGFloat, label: String,
@@ -444,6 +495,7 @@ struct NetEaseNowPlayingView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size))
+                .foregroundStyle(.white.opacity(0.92))
                 .frame(width: 56, height: 56)
                 .contentShape(Rectangle())
         }
