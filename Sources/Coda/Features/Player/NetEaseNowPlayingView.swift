@@ -57,7 +57,6 @@ struct NetEaseNowPlayingView: View {
             ZStack {
                 backdrop(size: geo.size)
                 VStack(spacing: 0) {
-                    topBar
                     middle(width: geo.size.width)
                         .frame(maxHeight: .infinity)
                     if showsLyrics {
@@ -76,7 +75,7 @@ struct NetEaseNowPlayingView: View {
                 // Clear the status bar + dismiss handle at the top and the
                 // home indicator at the bottom; the backdrop itself runs
                 // edge to edge (see ignoresSafeArea below).
-                .padding(.top, geo.safeAreaInsets.top + 36)
+                .padding(.top, geo.safeAreaInsets.top + 12)
                 .padding(.bottom, geo.safeAreaInsets.bottom + 38)
             }
             // Pin to the screen size: an intrinsically-wide backdrop image
@@ -160,33 +159,6 @@ struct NetEaseNowPlayingView: View {
     }
 
     // MARK: - Top bar
-
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            Button(action: onClose) {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("收起播放页")
-
-            Spacer()
-
-            // Download this song, same 44pt frame and glyph size as the
-            // close chevron opposite so the two icons line up.
-            if let track {
-                TrackDownloadButton(track: track, frameSize: 44, iconSize: 26,
-                                    symbolSize: 19, tint: .white.opacity(0.85))
-                    .id(track.id)
-            } else {
-                Color.clear.frame(width: 44, height: 44)
-            }
-        }
-        .padding(.horizontal, 12)
-    }
 
     // MARK: - Disc / lyrics
 
