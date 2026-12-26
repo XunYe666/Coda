@@ -432,13 +432,6 @@ struct NetEaseMineHeader: View {
             cardBackground
                 .ignoresSafeArea(edges: .top)
         }
-        .overlay(alignment: .bottom) {
-            // Melt into the page below instead of a hard edge.
-            LinearGradient(colors: [.clear, Theme.LikedMusic.background(colorScheme)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: 36)
-                .allowsHitTesting(false)
-        }
     }
 
     /// The user's own photo when they picked one (darkened a little so the
