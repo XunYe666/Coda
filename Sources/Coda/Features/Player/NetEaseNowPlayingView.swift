@@ -561,7 +561,6 @@ struct NetEaseNowPlayingView: View {
     }
 
 }
-#endif
 
 
 /// NetEase-style lyrics for the vinyl player: centred lines, the active
