@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// A second-level settings page. Pushed as `Destination.settings(_:)` on every
@@ -16,6 +17,8 @@ enum SettingsPage: Hashable {
     case glassOpacity
     /// Imported custom font selection.
     case font
+    /// 「我的」 header background photo.
+    case mineBackground
     case autoMix
     /// 音源优选: source mode, quality preference, current song's sources.
     case playbackSource
@@ -61,6 +64,7 @@ struct SettingsView: View {
                 #endif
                 GlassOpacitySettingsLink()
                 FontSettingsLink()
+                MineBackgroundSettingsLink()
                 AutoMixSettingsLink()
             }
 
@@ -103,6 +107,7 @@ struct SettingsPageView: View {
         #endif
         case .glassOpacity: GlassOpacitySettingsPage()
         case .font: FontSettingsPage()
+        case .mineBackground: MineBackgroundSettingsPage()
         case .autoMix: AutoMixSettingsPage()
         case .playbackSource: PlaybackSourceSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
@@ -179,6 +184,65 @@ private struct PlaybackSourceSettingsPage: View {
             }
         }
         .settingsPageTitle("音源优选")
+    }
+}
+
+private struct MineBackgroundSettingsLink: View {
+    @ObservedObject private var backgroundStore = MineHeaderBackgroundStore.shared
+
+    var body: some View {
+        SettingsPageLink(page: .mineBackground, title: "我的页背景", systemImage: "photo") {
+            Text(backgroundStore.image == nil ? "默认" : "自定义")
+        }
+    }
+}
+
+/// Pick the photo behind the 「我的」 header, or restore the grey gradient.
+private struct MineBackgroundSettingsPage: View {
+    @ObservedObject private var backgroundStore = MineHeaderBackgroundStore.shared
+    @State private var showsPicker = false
+    @State private var pickerItem: PhotosPickerItem?
+
+    var body: some View {
+        SettingsPageForm {
+            Section {
+                if let image = backgroundStore.image {
+                    Image(platformImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 160)
+                        .clipped()
+                        .listRowInsets(EdgeInsets())
+                }
+                Button {
+                    showsPicker = true
+                } label: {
+                    Label("更换背景图", systemImage: "photo")
+                }
+                if backgroundStore.image != nil {
+                    Button(role: .destructive) {
+                        backgroundStore.remove()
+                    } label: {
+                        Label("恢复默认背景", systemImage: "arrow.counterclockwise")
+                    }
+                }
+            } footer: {
+                Text("背景图铺满「我的」页头部并覆盖状态栏。")
+            }
+        }
+        .settingsPageTitle("我的页背景")
+        .photosPicker(isPresented: $showsPicker,
+                      selection: $pickerItem,
+                      matching: .images)
+        .onChange(of: pickerItem) { item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    backgroundStore.save(data)
+                }
+                pickerItem = nil
+            }
+        }
     }
 }
 

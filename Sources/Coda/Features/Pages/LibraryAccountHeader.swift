@@ -381,8 +381,6 @@ struct NetEaseMineHeader: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var backgroundStore = MineHeaderBackgroundStore.shared
-    @State private var showsBackgroundPicker = false
-    @State private var backgroundPickerItem: PhotosPickerItem?
 
     private var first: LibraryAccountEntry? { entries.first }
 
@@ -405,10 +403,6 @@ struct NetEaseMineHeader: View {
 
     var body: some View {
         VStack(spacing: Theme.Spacing.control) {
-            HStack {
-                backgroundMenu
-                Spacer()
-            }
             avatar
             nameLine
             if let statsLine {
@@ -445,18 +439,6 @@ struct NetEaseMineHeader: View {
                 .frame(height: 36)
                 .allowsHitTesting(false)
         }
-        .photosPicker(isPresented: $showsBackgroundPicker,
-                      selection: $backgroundPickerItem,
-                      matching: .images)
-        .onChange(of: backgroundPickerItem) { item in
-            guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    backgroundStore.save(data)
-                }
-                backgroundPickerItem = nil
-            }
-        }
     }
 
     /// The user's own photo when they picked one (darkened a little so the
@@ -485,31 +467,6 @@ struct NetEaseMineHeader: View {
                                     Color(red: 0.91, green: 0.92, blue: 0.93)],
                            startPoint: .top, endPoint: .bottom)
         }
-    }
-
-    private var backgroundMenu: some View {
-        Menu {
-            Button {
-                showsBackgroundPicker = true
-            } label: {
-                Label("更换背景图", systemImage: "photo")
-            }
-            if backgroundStore.image != nil {
-                Button(role: .destructive) {
-                    backgroundStore.remove()
-                } label: {
-                    Label("恢复默认背景", systemImage: "arrow.counterclockwise")
-                }
-            }
-        } label: {
-            Image(systemName: "photo")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(.white.opacity(0.28), in: Circle())
-                .contentShape(Circle())
-        }
-        .accessibilityLabel("自定义背景图")
     }
 
     @ViewBuilder
