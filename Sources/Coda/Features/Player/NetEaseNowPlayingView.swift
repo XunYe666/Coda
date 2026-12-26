@@ -68,9 +68,7 @@ struct NetEaseNowPlayingView: View {
                     NowPlayingScrubber(trackHeight: 2, tint: .white)
                         .padding(.horizontal, 24)
                     transportRow
-                    if !showsLyrics {
-                        bottomRow
-                    }
+                    bottomRow
                 }
                 // Clear the status bar + dismiss handle at the top and the
                 // home indicator at the bottom; the backdrop itself runs
