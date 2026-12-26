@@ -2639,7 +2639,7 @@ final class PlayerService: ObservableObject {
             $currentIndex.map { _ in }.eraseToAnyPublisher(), $currentTrack.map { _ in }.eraseToAnyPublisher(),
             $fmUpcoming.map { _ in }.eraseToAnyPublisher(), $isFMMode.map { _ in }.eraseToAnyPublisher(),
             $repeatMode.map { _ in }.eraseToAnyPublisher(), $isPlaying.map { _ in }.eraseToAnyPublisher(),
-            $progress.map { _ in }.eraseToAnyPublisher(),
+            clock.$progress.throttle(for: .seconds(2), scheduler: RunLoop.main, latest: true).map { _ in }.eraseToAnyPublisher(),
             $isBuffering.map { _ in }.eraseToAnyPublisher(),
         ]
         let environment: [AnyPublisher<Void, Never>] = [
