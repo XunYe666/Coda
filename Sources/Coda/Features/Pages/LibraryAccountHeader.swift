@@ -363,8 +363,9 @@ private struct LibraryAvatarStack: View {
     }
 }
 
-/// NetEase-style profile header for the phone 「我的」 page: grey gradient,
-/// centered avatar and nickname, level badge and account counts where the
+/// NetEase-style profile header for the phone 「我的」 page: the background
+/// (the user's photo, else a grey gradient) runs full-bleed under the
+/// status bar, centered avatar and nickname, account counts where the
 /// platform reports them, then 最近/本地/云盘/收藏 tiles. Shortcuts beyond
 /// those （播放排行/听歌报告） stay reachable as capsules under the tiles.
 struct NetEaseMineHeader: View {
@@ -378,6 +379,7 @@ struct NetEaseMineHeader: View {
     let onCollections: () -> Void
     let extras: [LibraryShortcut]
 
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var backgroundStore = MineHeaderBackgroundStore.shared
     @State private var showsBackgroundPicker = false
     @State private var backgroundPickerItem: PhotosPickerItem?
@@ -392,19 +394,26 @@ struct NetEaseMineHeader: View {
         if let followeds = statistics?.profile?.followeds {
             parts.append(String(localized: "\(followeds) 粉丝"))
         }
+        if let level = statistics?.level {
+            parts.append("Lv.\(level)")
+        }
         if let listenSongs = statistics?.listenSongs {
             parts.append(String(localized: "累计听歌 \(listenSongs) 首"))
         }
-        return parts.isEmpty ? nil : parts.joined(separator: "  ·  ")
+        return parts.isEmpty ? nil : parts.joined(separator: "    ")
     }
 
     var body: some View {
         VStack(spacing: Theme.Spacing.control) {
+            HStack {
+                backgroundMenu
+                Spacer()
+            }
             avatar
             nameLine
             if let statsLine {
                 Text(statsLine)
-                    .font(Theme.Typography.caption)
+                    .font(.app(size: 14))
                     .foregroundStyle(.white.opacity(0.92))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -419,13 +428,22 @@ struct NetEaseMineHeader: View {
             tiles
             if !extras.isEmpty { extrasRow }
         }
-        .padding(Theme.Spacing.component)
+        .padding(.horizontal, Theme.Spacing.component)
+        // Clear the status bar and the toolbar row (the settings gear)
+        // that float over the background.
+        .padding(.top, 54)
+        .padding(.bottom, Theme.Spacing.section)
         .frame(maxWidth: .infinity)
-        .background { cardBackground }
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            backgroundMenu
-                .padding(10)
+        .background {
+            cardBackground
+                .ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            // Melt into the page below instead of a hard edge.
+            LinearGradient(colors: [.clear, Theme.LikedMusic.background(colorScheme)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 36)
+                .allowsHitTesting(false)
         }
         .photosPicker(isPresented: $showsBackgroundPicker,
                       selection: $backgroundPickerItem,
@@ -491,13 +509,13 @@ struct NetEaseMineHeader: View {
     private var avatar: some View {
         if let first {
             CachedAsyncImage(url: first.avatarURL.flatMap(URL.init(string:))) { avatarPlaceholder }
-                .frame(width: 84, height: 84)
+                .frame(width: 96, height: 96)
                 .clipShape(Circle())
                 .overlay(Circle().strokeBorder(.white, lineWidth: 2))
                 .accessibilityLabel(first.nickname)
         } else {
             avatarPlaceholder
-                .frame(width: 84, height: 84)
+                .frame(width: 96, height: 96)
                 .clipShape(Circle())
                 .overlay(Circle().strokeBorder(.white, lineWidth: 2))
                 .accessibilityLabel("未登录")
@@ -516,21 +534,11 @@ struct NetEaseMineHeader: View {
     @ViewBuilder
     private var nameLine: some View {
         if let first {
-            HStack(spacing: Theme.Spacing.small) {
-                Text(first.nickname)
-                    .font(.app(size: 22, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                if let level = statistics?.level {
-                    Text("Lv.\(level)")
-                        .font(.app(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.54, green: 0.43, blue: 0.23))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(.white.opacity(0.9), in: Capsule())
-                }
-            }
+            Text(first.nickname)
+                .font(.app(size: 22, weight: .bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         } else {
             Button(action: onLogin) {
                 Text("登录 Coda")
@@ -555,15 +563,16 @@ struct NetEaseMineHeader: View {
 
     private func tile(title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                 Text(title)
-                    .font(Theme.Typography.caption)
+                    .font(.app(size: 15, weight: .medium))
+                    .lineLimit(1)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .background(.white.opacity(0.28),
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(.white.opacity(0.22),
                         in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
         }

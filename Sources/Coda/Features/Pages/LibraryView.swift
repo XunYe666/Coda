@@ -73,15 +73,17 @@ struct LibraryView: View {
                                  usesArtworkBackdrop: !isPhone) {
             // Its own stack, so the title can lift it on phone/compact; same spacing as the page's.
             VStack(alignment: .leading, spacing: Theme.Spacing.section) {
-                // The section spacing, then the account header's top padding.
-                AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)
                 if isPhone {
+                    // No big 我的 title: the profile header's background
+                    // runs full-bleed under the status bar, like the
+                    // official app; the gear stays in the toolbar over it.
                     mineHeader
-                        .padding(.horizontal, phoneLayout.contentInset)
-                        .padding(.top, Theme.Spacing.component)
                     mineTabs
                         .padding(.horizontal, phoneLayout.contentInset)
+                        .padding(.top, Theme.Spacing.section)
                 } else {
+                    // The section spacing, then the account header's top padding.
+                    AppTabRootTitleHeader(pageGapBelow: Theme.Spacing.section + Theme.Spacing.component)
                     accountHeader
                         .padding(.horizontal, phoneLayout.contentInset)
                         .padding(.top, Theme.Spacing.component)
