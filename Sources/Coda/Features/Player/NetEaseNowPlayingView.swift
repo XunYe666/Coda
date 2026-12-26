@@ -60,19 +60,23 @@ struct NetEaseNowPlayingView: View {
                     topBar
                     middle(width: geo.size.width)
                         .frame(maxHeight: .infinity)
-                    if !showsLyrics {
+                    if showsLyrics {
+                        lyricsActionRow
+                    } else {
                         titleRow
                     }
                     NowPlayingScrubber(trackHeight: 2, tint: .white)
                         .padding(.horizontal, 24)
                     transportRow
-                    bottomRow
+                    if !showsLyrics {
+                        bottomRow
+                    }
                 }
                 // Clear the status bar + dismiss handle at the top and the
                 // home indicator at the bottom; the backdrop itself runs
                 // edge to edge (see ignoresSafeArea below).
-                .padding(.top, geo.safeAreaInsets.top + 22)
-                .padding(.bottom, geo.safeAreaInsets.bottom + 14)
+                .padding(.top, geo.safeAreaInsets.top + 36)
+                .padding(.bottom, geo.safeAreaInsets.bottom + 38)
             }
             // Pin to the screen size: an intrinsically-wide backdrop image
             // otherwise stretches the ZStack and pushes every control
@@ -309,7 +313,7 @@ struct NetEaseNowPlayingView: View {
                 .position(pivot)
         }
         .frame(width: 200, height: 130)
-        .rotationEffect(.degrees(player.isPlaying ? 13 : 0),
+        .rotationEffect(.degrees(player.isPlaying ? 42 : 0),
                         anchor: UnitPoint(x: pivot.x / 200, y: pivot.y / 130))
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.55), value: player.isPlaying)
         .offset(x: discSize * 0.10, y: -104)
@@ -369,6 +373,33 @@ struct NetEaseNowPlayingView: View {
         .padding(.horizontal, 24)
         .padding(.top, 4)
         .padding(.bottom, 16)
+    }
+
+    /// Lyrics mode keeps just the heart and comments above the scrubber,
+    /// right-aligned like the official lyrics page.
+    private var lyricsActionRow: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            if let track {
+                PlayerFavoriteButton(
+                    track: track, size: 24, side: 48, tint: .white,
+                    onOpen: { showAddToPlaylist = true }
+                )
+            }
+            Button {
+                if let track { comments = SongCommentsStore(track: track) }
+            } label: {
+                Image(systemName: "text.bubble")
+                    .font(.system(size: 23))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("歌曲评论")
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 10)
     }
 
     /// Small icon row under the transport: playback device, share,
