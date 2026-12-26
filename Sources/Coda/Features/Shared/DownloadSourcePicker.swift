@@ -8,78 +8,88 @@ struct DownloadSourceRequest: Identifiable {
     var qualityOnly = false
 }
 
-/// The sheet a single-song download opens: every enabled custom source on
-/// each platform and tier it supports, with what is already known of each.
-/// Opening it asks nothing; the user asks for a row or for the rest.
-struct DownloadSourcePicker: View {
+/// The small sheet a single-song download opens: only the quality tiers.
+/// Picking one downloads at that tier, with the source chosen automatically
+/// in list order (the same resolution as a direct download).
+struct DownloadQualityPicker: View {
     let track: Track
-    @StateObject private var search: DownloadSourceSearch
     @ObservedObject private var settings = SettingsManager.shared
     @Environment(\.dismiss) private var dismiss
 
-    init(track: Track) {
-        self.track = track
-        _search = StateObject(wrappedValue: DownloadSourceSearch(track: track))
-    }
-
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(track.name).font(.appText(.headline)).lineLimit(2)
-                        Text(subtitle).font(.appText(.subheadline)).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                    .padding(.vertical, 2)
-                }
-                Section {
-                    Button { download(quality: settings.preferredDownloadQuality) } label: {
-                        LabeledContent("自动选择音源", value: settings.preferredDownloadQuality.displayName)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("下载音质").font(.app(size: 19, weight: .semibold))
+                Text("\(track.name) · \(track.artistNames)")
+                    .font(.appText(.subheadline)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 12)
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(AudioQuality.allCases.reversed()), id: \.self) { quality in
+                        Button { download(quality: quality) } label: {
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(quality.brandName(track.provider) ?? quality.displayName)
+                                        .font(.app(size: 16, weight: .medium))
+                                        .foregroundStyle(.primary)
+                                    Text(Self.spec(quality))
+                                        .font(.app(size: 12.5)).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if quality == settings.preferredDownloadQuality {
+                                    Text("默认")
+                                        .font(.appText(.caption2, weight: .semibold))
+                                        .foregroundStyle(Theme.accent)
+                                        .padding(.horizontal, 6).padding(.vertical, 2)
+                                        .background(Theme.accent.opacity(0.12), in: Capsule())
+                                }
+                                Image(systemName: "arrow.down.circle")
+                                    .foregroundStyle(Theme.accent)
+                            }
+                            .padding(.horizontal, 20).padding(.vertical, 11)
                             .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if quality != .standard {
+                            Divider().padding(.leading, 20)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    DownloadQualityMenu(title: "按指定音质自动选择", showsIcon: false) { download(quality: $0) }
-                } header: {
-                    Text("自动")
-                } footer: {
-                    Text("按音源列表顺序查找，与直接下载相同。")
-                }
-                CustomSourceSections(search: search, bestPin: search.bestPin) { pin, found in
-                    download(pin: pin, quality: found.quality)
                 }
             }
-            .pageFormRows()
-            .pageFormStyle()
-            .navigationTitle("选择下载音源")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { search.start() } label: { Label("查询其余", systemImage: "magnifyingglass") }
-                        .disabled(search.isSearching || !search.hasUnasked)
-                        .help("查询还没有结果的音源，每个平台查到可用音质即停")
-                }
-            }
+
+            Text("选好音质后自动挑选能达到该音质的音源下载。")
+                .font(.app(size: 12.5)).foregroundStyle(.secondary)
+                .padding(.horizontal, 20).padding(.vertical, 12)
         }
-        #if os(macOS)
-        .frame(minWidth: 520, idealWidth: 560, minHeight: 520, idealHeight: 640)
+        #if os(iOS)
+        .presentationDetents([.fraction(0.58), .large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(24)
+        #else
+        .frame(width: 400, height: 520)
         #endif
-        .onDisappear { search.cancel() }
     }
 
-    private var subtitle: String {
-        [track.artistNames, track.album.name].filter { !$0.isEmpty }.joined(separator: " · ")
+    private static func spec(_ quality: AudioQuality) -> String {
+        switch quality {
+        case .jymaster: return "Master · 192kHz/24bit"
+        case .sky: return "Surround Audio · 最高 5.1 声道"
+        case .jyeffect: return "Spatial Audio · 96kHz/24bit"
+        case .hires: return "Hi-Res · 96kHz/24bit"
+        case .lossless: return "SQ · 48kHz/16bit"
+        case .exhigh: return "320kbps"
+        case .higher: return "192kbps"
+        case .standard: return "128kbps"
+        }
     }
 
-    private func download(pin: CustomSourcePin? = nil, quality: AudioQuality) {
+    private func download(quality: AudioQuality) {
         let track = track
         dismiss()
         MeteredDownloadCenter.shared.confirmNetwork(bulk: false, count: 1, network: DownloadManager.shared.network) { metered in
-            Task { await DownloadManager.shared.enqueue(track: track, quality: quality.rawValue, allowsMetered: metered, pin: pin) }
+            Task { await DownloadManager.shared.enqueue(track: track, quality: quality.rawValue, allowsMetered: metered) }
         }
     }
 }
