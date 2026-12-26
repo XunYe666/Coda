@@ -164,6 +164,20 @@ private struct PlaybackSourceSettingsPage: View {
             }
             PlaybackQualitySection()
             Section {
+                HStack {
+                    Label("预加载下一首", systemImage: "forward.fill")
+                    Spacer()
+                    Text(settings.preloadNextPercent == 0 ? "关闭" : "播放到 \(settings.preloadNextPercent)%")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(
+                    get: { Double(settings.preloadNextPercent) },
+                    set: { settings.preloadNextPercent = Int(($0 / 5).rounded()) * 5 }
+                ), in: 0...95, step: 5)
+            } footer: {
+                Text("当前歌曲播放到这个进度时，提前把下一首加载进缓存，切歌不用等。0% 为关闭。需要歌曲缓存开启。")
+            }
+            Section {
                 if let track = player.currentTrack {
                     Button {
                         MeteredDownloadCenter.shared.playbackSourceRequest =
