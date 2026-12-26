@@ -885,6 +885,11 @@ final class DownloadManager: ObservableObject {
             RunLog.warning(.download, "下载 \(job.track.id) 等待网络（第 \(retries + 1) 次）：\(Self.message(for: error))")
         } else {
             RunLog.error(.download, "下载失败 \(PlaybackDiagnostics.name(job.track))：\(Self.message(for: error))")
+            // A single-song download the user just asked for reports back;
+            // bulk failures stay in the download list instead of toasting.
+            if catalog.jobs[i].owners.contains(where: { $0.hasPrefix("single:") }) {
+                ToastCenter.shared.show(String(localized: "下载失败：\(job.track.name)（\(Self.message(for: error))）"))
+            }
         }
         catalog.jobs[i].attempt = nil
         if workers[job.id]?.attempt == job.attempt { workers[job.id] = nil }

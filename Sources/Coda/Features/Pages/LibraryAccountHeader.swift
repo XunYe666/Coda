@@ -457,7 +457,7 @@ struct NetEaseMineHeader: View {
                                    startPoint: .top, endPoint: .bottom)
                         .frame(width: geo.size.width, height: geo.size.height + 160)
                 }
-                .offset(y: -80)
+                .offset(y: -160)
             }
         } else {
             LinearGradient(colors: [Color(red: 0.56, green: 0.59, blue: 0.64),

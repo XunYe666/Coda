@@ -92,6 +92,7 @@ struct DownloadQualityPicker: View {
         let track = track
         dismiss()
         MeteredDownloadCenter.shared.confirmNetwork(bulk: false, count: 1, network: DownloadManager.shared.network) { metered in
+            ToastCenter.shared.show(String(localized: "正在下载中：\(track.name)（\(quality.displayName)）"))
             Task { await DownloadManager.shared.enqueue(track: track, quality: quality.rawValue, allowsMetered: metered) }
         }
     }
