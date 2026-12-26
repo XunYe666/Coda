@@ -188,9 +188,8 @@ struct NetEaseNowPlayingView: View {
         if showsLyrics {
             ZStack(alignment: .bottomTrailing) {
                 if let lyrics = player.lyrics, !lyrics.isEmpty {
-                    AppleMusicLyricsColumn(lyrics: lyrics)
+                    NetEaseLyricsColumn(lyrics: lyrics)
                         .id(player.currentTrack?.id)
-                        .environment(\.nowPlayingLyricsPresented, true)
                 } else {
                     Text(player.lyrics?.isInstrumental == true ? "纯音乐，请欣赏" : "暂无歌词")
                         .foregroundStyle(.white.opacity(0.6))
@@ -562,5 +561,76 @@ struct NetEaseNowPlayingView: View {
         }
     }
 
+}
+#endif
+
+
+/// NetEase-style lyrics for the vinyl player: centred lines, the active
+/// line white and a touch larger, the rest grey — like the official
+/// app's lyrics page, not the original player's big left-aligned style.
+/// Tap a line to seek to it.
+private struct NetEaseLyricsColumn: View {
+    let lyrics: ParsedLyrics
+
+    @EnvironmentObject private var player: PlayerService
+    @ObservedObject private var cursor = PlayerService.shared.lyricsCursor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 30) {
+                    ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
+                        lineView(line, isActive: index == cursor.activeIndex)
+                            .id(index)
+                    }
+                }
+                .padding(.horizontal, 36)
+                .padding(.vertical, 240)
+            }
+            .onAppear { scrollToActive(proxy, animated: false) }
+            .onChange(of: cursor.activeIndex) { _ in
+                scrollToActive(proxy, animated: !reduceMotion)
+            }
+        }
+    }
+
+    private func scrollToActive(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard let index = cursor.activeIndex else { return }
+        if animated {
+            withAnimation(.easeInOut(duration: 0.45)) {
+                proxy.scrollTo(index, anchor: .center)
+            }
+        } else {
+            proxy.scrollTo(index, anchor: .center)
+        }
+    }
+
+    @ViewBuilder
+    private func lineView(_ line: LyricLine, isActive: Bool) -> some View {
+        let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            Color.clear.frame(height: 8)
+        } else {
+            VStack(spacing: 6) {
+                Text(text)
+                    .font(.app(size: isActive ? 19 : 17,
+                               weight: isActive ? .semibold : .regular))
+                    .foregroundStyle(.white.opacity(isActive ? 1 : 0.42))
+                    .multilineTextAlignment(.center)
+                if let translation = line.translation,
+                   !translation.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Text(translation)
+                        .font(.app(size: 14))
+                        .foregroundStyle(.white.opacity(isActive ? 0.75 : 0.35))
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { player.seek(to: line.time) }
+            .animation(.easeInOut(duration: 0.3), value: isActive)
+        }
+    }
 }
 #endif
