@@ -318,6 +318,26 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
             content.background(Platform.windowBackgroundColor, in: shape)
         } else {
             nativeOrLegacy(content)
+                // Specular highlight so the surface reads as real glass:
+                // a bright top rim fading down the sides, plus a soft
+                // sheen across the upper half.
+                .overlay {
+                    shape.stroke(
+                        LinearGradient(
+                            colors: [.white.opacity(colorScheme == .dark ? 0.75 : 0.95),
+                                     .white.opacity(0.18),
+                                     .white.opacity(colorScheme == .dark ? 0.28 : 0.45)],
+                            startPoint: .top, endPoint: .bottom),
+                        lineWidth: 1)
+                }
+                .overlay {
+                    shape.fill(
+                        LinearGradient(
+                            colors: [.white.opacity(colorScheme == .dark ? 0.16 : 0.28), .clear],
+                            startPoint: .top, endPoint: .center))
+                }
+                .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
+                        radius: 12, y: 4)
         }
     }
 
