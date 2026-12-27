@@ -618,6 +618,7 @@ struct MainWindow: View {
         case .home: .home
         case .search: .search
         case .library: .account
+        case .settings: .settings
         }
         return NavigationStack(path: path) {
             content()
@@ -787,6 +788,7 @@ struct MainWindow: View {
         case .home: homePath = []
         case .search: searchPath = []
         case .library: libraryPath = []
+        case .settings: settingsPath = []
         }
     }
 
