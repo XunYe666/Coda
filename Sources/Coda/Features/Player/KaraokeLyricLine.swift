@@ -282,7 +282,7 @@ final class KaraokeLineView: NSView {
         let link = displayLink(target: linkTarget, selector: #selector(MacKaraokeLineLinkTarget.step(_:)))
         // The link alone sets the cadence: a second timer check here dropped
         // every callback that arrived a fraction early, halving the rate.
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: PowerSaving.isActive ? 30 : 60)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -424,7 +424,7 @@ final class KaraokeLineView: UIView {
         let link = CADisplayLink(target: linkTarget, selector: #selector(KaraokeLineLinkTarget.step(_:)))
         // The link alone sets the cadence: a second timer check here dropped
         // every callback that arrived a fraction early, halving the rate.
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: PowerSaving.isActive ? 30 : 60)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }

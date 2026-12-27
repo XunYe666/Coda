@@ -531,14 +531,14 @@ struct LiquidGlassTabBarOverlay: PlatformViewRepresentable {
         #if os(iOS)
         view.contentScaleFactor = UIScreen.main.scale
         view.autoResizeDrawable = true
-        view.preferredFramesPerSecond = max(60, min(120, UIScreen.main.maximumFramesPerSecond))
+        view.preferredFramesPerSecond = PowerSaving.isActive ? 60 : max(60, min(120, UIScreen.main.maximumFramesPerSecond))
         view.isOpaque = false
         view.backgroundColor = .clear
         view.layer.isOpaque = false
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
         #else
-        view.preferredFramesPerSecond = max(60, min(120, NSScreen.main?.maximumFramesPerSecond ?? 60))
+        view.preferredFramesPerSecond = PowerSaving.isActive ? 60 : max(60, min(120, NSScreen.main?.maximumFramesPerSecond ?? 60))
         view.wantsLayer = true
         view.layer?.isOpaque = false
         view.layer?.backgroundColor = CGColor.clear

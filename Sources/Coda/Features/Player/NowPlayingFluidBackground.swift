@@ -1,6 +1,7 @@
 import CoreImage
 import MetalKit
 import QuartzCore
+import Combine
 import SwiftUI
 import os
 
@@ -559,6 +560,14 @@ private final class FluidBackgroundLinkTarget: NSObject {
     @objc func step(_ link: CADisplayLink) { view?.step(link) }
 }
 
+/// 低电量模式或机身过热时降低动画开销。
+enum PowerSaving {
+    static var isActive: Bool {
+        let info = ProcessInfo.processInfo
+        return info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical
+    }
+}
+
 @MainActor
 final class FluidBackgroundNativeView: PlatformView {
     private var renderer: ArtworkFlowRenderer?
@@ -567,6 +576,7 @@ final class FluidBackgroundNativeView: PlatformView {
     private let fallback = CAGradientLayer()
     private let target = FluidBackgroundLinkTarget()
     private var initialization: Task<Void, Never>?
+    private var powerObservers: [AnyCancellable] = []
     private var pendingArtwork: (image: CGImage, id: ObjectIdentifier, key: String?)?
     private var link: CADisplayLink? {
         didSet {
@@ -606,6 +616,13 @@ final class FluidBackgroundNativeView: PlatformView {
             name: CoverRotation.didEnd, object: nil)
         #endif
         target.view = self
+        // 这两个通知可能从后台线程发出，切回主线程后重新决定是否刷新。
+        powerObservers = [Notification.Name.NSProcessInfoPowerStateDidChange,
+                          ProcessInfo.thermalStateDidChangeNotification].map { name in
+            NotificationCenter.default.publisher(for: name)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in MainActor.assumeIsolated { self?.updateLink() } }
+        }
         initialization = Task { [weak self] in
             let renderer = await ArtworkFlowRenderer.prepared()
             guard !Task.isCancelled, let self, renderer.isAvailable else { return }
@@ -743,7 +760,7 @@ final class FluidBackgroundNativeView: PlatformView {
         }
         #endif
         guard window != nil, surface != nil, current != nil,
-              running || needsFrame || previous != nil || abs(dark - targetDark) > 0.001
+              (running && !PowerSaving.isActive) || needsFrame || previous != nil || abs(dark - targetDark) > 0.001
                 || (!reducedMotion && !motion.isAtRest) else {
             link?.invalidate()
             link = nil
@@ -771,7 +788,8 @@ final class FluidBackgroundNativeView: PlatformView {
         self.lastTime = now
         dark += (targetDark - dark) * Float(1 - exp(-delta / 0.25))
         let spectrum = AudioSpectrum.shared
-        let live = running && spectrum.tapState == .tapped && spectrum.isLive
+        let flowing = running && !PowerSaving.isActive
+        let live = flowing && spectrum.tapState == .tapped && spectrum.isLive
         let onsets = spectrum.takeOnsets()
         // Fixed-size scratch: this runs every frame on the main thread.
         for i in 0..<FluidBackgroundMotion.bandCount {
@@ -779,7 +797,7 @@ final class FluidBackgroundNativeView: PlatformView {
         }
         // Paused: the spots settle down instead of snapping off, and the flow holds still.
         motion.advance(delta: delta, levels: bandScratch, bassOnset: live ? Double(onsets.bass) : 0,
-                       melodyOnset: live ? Double(onsets.melody) : 0, flowing: running)
+                       melodyOnset: live ? Double(onsets.melody) : 0, flowing: flowing)
         drawFrame()
         updateLink()
     }
