@@ -164,6 +164,13 @@ private struct PlaybackSourceSettingsPage: View {
             }
             PlaybackQualitySection()
             Section {
+                Toggle(isOn: $settings.autoBestSource) {
+                    Label("自动切最佳音源", systemImage: "wand.and.stars")
+                }
+            } footer: {
+                Text("歌曲以低于期望音质的版本开始播放时（如命中缓存），自动去你的自定义音源找更高音质的版本并切过去，每首歌只试一次。会多耗一点音源配额。")
+            }
+            Section {
                 HStack {
                     Label("预加载下一首", systemImage: "forward.fill")
                     Spacer()

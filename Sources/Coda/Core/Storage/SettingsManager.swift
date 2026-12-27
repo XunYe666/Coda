@@ -247,6 +247,7 @@ final class SettingsManager: ObservableObject {
         static let mainWindowAmbientBackgroundIntensity = "settings.mainWindowAmbientBackgroundIntensity"
         static let enableAudioCache = "settings.enableAudioCache"
         static let preloadNextPercent = "settings.preloadNextPercent"
+        static let autoBestSource = "settings.autoBestSource"
         static let audioCacheSizeMB = "settings.audioCacheSizeMB"
         static let audioCacheAutomatic = "settings.audioCacheAutomatic"
     }
@@ -381,6 +382,12 @@ final class SettingsManager: ObservableObject {
     /// current one; 0 turns preloading off.
     @Published var preloadNextPercent: Int {
         didSet { UserDefaults.standard.set(preloadNextPercent, forKey: Keys.preloadNextPercent) }
+    }
+
+    /// After a song starts below the desired tier (e.g. a cached copy),
+    /// ask the custom sources for a better version and switch to it.
+    @Published var autoBestSource: Bool {
+        didSet { UserDefaults.standard.set(autoBestSource, forKey: Keys.autoBestSource) }
     }
 
     /// Size the song cache from the device's free space instead of
@@ -531,6 +538,7 @@ final class SettingsManager: ObservableObject {
         downloadQuality = defaults.string(forKey: Keys.downloadQuality).flatMap(DownloadQuality.init) ?? .followPlayback
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         preloadNextPercent = defaults.object(forKey: Keys.preloadNextPercent) as? Int ?? 50
+        autoBestSource = defaults.object(forKey: Keys.autoBestSource) as? Bool ?? true
         // A size somebody chose stays chosen; the untouched default becomes automatic.
         audioCacheAutomatic = defaults.object(forKey: Keys.audioCacheAutomatic) as? Bool
             ?? (defaults.object(forKey: Keys.audioCacheSizeMB) as? Int).map { $0 == AudioCache.defaultMaximumSizeMB } ?? true
