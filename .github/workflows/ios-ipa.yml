@@ -64,9 +64,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete ios-latest --yes --cleanup-tag || true
-          gh release create ios-latest dist/Coda-iOS-unsigned.ipa \
-            --title "Coda iOS (unsigned, list layout)" \
-            --notes "Fork build: library playlists in NetEase-style list rows. Unsigned IPA — sign with your own certificate before installing. Source: this repository (AGPL-3.0)."
+          # A slow job from an older push must not overwrite a newer build:
+          # only publish while this commit is still the tip of main.
+          # (2026-12-27 run #46's late job briefly overwrote run #47's IPA.)
+          HEAD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "Superseded by $HEAD_SHA; skipping publish of $GITHUB_SHA."
+            exit 0
+          fi
+          # Replace the asset in place instead of delete+recreate, so the
+          # download link never 404s mid-publish.
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release upload ios-latest dist/Coda-iOS-unsigned.ipa --clobber
+          else
+            gh release create ios-latest dist/Coda-iOS-unsigned.ipa \
+              --title "Coda iOS (unsigned, list layout)" \
+              --notes "Fork build: library playlists in NetEase-style list rows. Unsigned IPA — sign with your own certificate before installing. Source: this repository (AGPL-3.0)."
+          fi
 
 # retrigger 2026-12-25 runner capacity

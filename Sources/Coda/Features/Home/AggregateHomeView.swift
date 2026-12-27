@@ -8,6 +8,17 @@ struct AggregateHomeView: View {
     @StateObject private var model = AggregateHomeModel.shared
     @ObservedObject private var accounts = MusicAccountManager.shared
     @Environment(\.openDestination) private var openDestination
+    /// Selected home platform (raw value); empty = first browsing platform.
+    @AppStorage("home.selectedProvider") private var selectedProviderRaw = ""
+
+    private var selectedProvider: MusicProvider? {
+        mode.browsingProviders.first { $0.rawValue == selectedProviderRaw }
+            ?? mode.browsingProviders.first
+    }
+    private var visibleHomes: [AggregateProviderHome] {
+        guard let selectedProvider else { return model.homes }
+        return model.homes.filter { $0.provider == selectedProvider }
+    }
 
     private var providerKey: String {
         mode.browsingProviders.map { "\($0.rawValue):\(mode.userID(of: $0) ?? "")" }.joined(separator: "|")
@@ -19,7 +30,7 @@ struct AggregateHomeView: View {
     }
 
     var body: some View {
-        let slots = model.featureSlots
+        let slots = model.featureSlots.filter { $0.feature?.provider == selectedProvider }
         let featured = Set(slots.compactMap { $0.feature?.playlistID })
         ScenePreservingScrollView {
             // The title stays outside the lazy stack: once unloaded it could no
@@ -30,8 +41,9 @@ struct AggregateHomeView: View {
                     if mode.browsingProviders.isEmpty {
                         emptyPage
                     } else {
+                        platformPicker
                         if phoneLayout.isEnabled {
-                            NetEaseHomeHeader(providers: mode.browsingProviders,
+                            NetEaseHomeHeader(providers: selectedProvider.map { [$0] } ?? mode.browsingProviders,
                                               contentInset: phoneLayout.contentInset) { destination in
                                 openDestination(destination)
                             }
@@ -43,7 +55,7 @@ struct AggregateHomeView: View {
                             .pageHeaderTopPadding(8)
                         // One flat list, one view per section: platforms that expand into a
                         // changing number of rows make the lazy stack lose track of its rows.
-                        ForEach(AggregateSection.all(in: model.homes, featured: featured)) { section in
+                        ForEach(AggregateSection.all(in: visibleHomes, featured: featured)) { section in
                             AggregateSectionView(section: section)
                                 .equatable()
                                 .pageSection(kind: section.kind, estimatedHeight: section.estimatedHeight(phone: phoneLayout.isEnabled))
@@ -68,6 +80,26 @@ struct AggregateHomeView: View {
             async let library: Void = mode.refresh(force: force)
             await model.load(force: force)
             await library
+        }
+    }
+
+    /// Platform selector: home shows one platform at a time.
+    private var platformPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(mode.browsingProviders, id: \.rawValue) { provider in
+                    Button { withAnimation(.snappy) { selectedProviderRaw = provider.rawValue } } label: {
+                        Text(provider.name)
+                            .font(.appText(.subheadline, weight: .semibold))
+                            .padding(.horizontal, 14).padding(.vertical, 7)
+                            .foregroundStyle(selectedProvider == provider ? .white : .primary)
+                            .background(selectedProvider == provider ? Color.red : Color.secondary.opacity(0.15),
+                                        in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, phoneLayout.contentInset)
         }
     }
 
