@@ -305,6 +305,8 @@ final class UserEqualizerProcessor {
     static let frequencies: [Float] = [32, 64, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
     static let changedNotification = Notification.Name("coda.equalizerChanged")
     private var equalizer: AVAudioUnitEQ?
+    private var reverb: AVAudioUnitReverb?
+    private var distortion: AVAudioUnitDistortion?
     private var observer: NSObjectProtocol?
 
     static var isEnabled: Bool {
@@ -327,8 +329,17 @@ final class UserEqualizerProcessor {
             band.bypass = false
         }
         self.equalizer = equalizer
+        let reverb = AVAudioUnitReverb()
+        self.reverb = reverb
+        let distortion = AVAudioUnitDistortion()
+        distortion.loadFactoryPreset(.multiEchoTight1)
+        self.distortion = distortion
         apply()
-        player.attach(nodes: [equalizer])
+        player.attach(nodes: [equalizer, reverb, distortion])
+        // Stereo width (M/S) + tube-style soft saturation, sample level.
+        player.frameFiltering.add(entry: "coda.studioDSP") { buffer, _ in
+            Self.process(buffer)
+        }
         if observer == nil {
             observer = NotificationCenter.default.addObserver(
                 forName: Self.changedNotification, object: nil, queue: .main) { [weak self] _ in
@@ -343,9 +354,53 @@ final class UserEqualizerProcessor {
 
     private func apply() {
         guard let equalizer else { return }
+        let defaults = UserDefaults.standard
         equalizer.globalGain = Self.isEnabled ? Self.preamp : 0
         for (band, gain) in zip(equalizer.bands, Self.gains) {
             band.gain = Self.isEnabled ? gain : 0
+        }
+        if let reverb {
+            let kind = defaults.string(forKey: "eq.reverbKind") ?? "off"
+            reverb.wetDryMix = Self.isEnabled ? Float(defaults.double(forKey: "eq.reverbWet")) : 0
+            reverb.loadFactoryPreset(switch kind {
+            case "studio": .smallRoom
+            case "jazzClub": .mediumHall
+            case "concertHall": .largeHall
+            case "liveArena": .largeHall2
+            case "cinema": .largeChamber
+            case "cathedral": .cathedral
+            default: .smallRoom
+            })
+        }
+        if let distortion {
+            let tube = Self.isEnabled ? defaults.double(forKey: "eq.tubeWarmth") : 0
+            distortion.wetDryMix = Float(tube * 18)
+            distortion.preGain = Float(tube * 6)
+        }
+    }
+
+    nonisolated private static func process(_ buffer: AVAudioPCMBuffer) {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "eq.enabled") as? Bool == true,
+              buffer.format.channelCount >= 2,
+              let channels = buffer.floatChannelData else { return }
+        let width = Float(defaults.object(forKey: "eq.stereoWidth") as? Double ?? 1)
+        let tube = Float(defaults.double(forKey: "eq.tubeWarmth"))
+        let depth = Float(defaults.double(forKey: "eq.spatialDepth"))
+        let effectiveWidth = width + depth * 0.3
+        guard abs(effectiveWidth - 1) > 0.01 || tube > 0.01 else { return }
+        let frames = Int(buffer.frameLength)
+        let left = channels[0], right = channels[1]
+        let drive = 1 + tube * 1.5
+        for i in 0..<frames {
+            let mid = (left[i] + right[i]) * 0.5
+            let side = (left[i] - right[i]) * 0.5 * effectiveWidth
+            var l = mid + side, r = mid - side
+            if tube > 0.01 {
+                l = tanh(l * drive) / drive
+                r = tanh(r * drive) / drive
+            }
+            left[i] = l; right[i] = r
         }
     }
 }
