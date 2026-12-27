@@ -263,7 +263,8 @@ extension Font {
     /// A semantic text style routed through the imported font, keeping
     /// Dynamic Type scaling via `relativeTo:`.
     static func appText(_ style: TextStyle, weight: Weight? = nil) -> Font {
-        guard let family = FontManager.storedFamily else {
+        let family = FontManager.storedFamily
+        if family == nil, FontManager.storedScale == 1 {
             let base = Font.system(style)
             return weight.map { base.weight($0) } ?? base
         }
@@ -296,7 +297,10 @@ extension Font {
         }
         #endif
         let effectiveWeight = weight ?? (style == .headline ? .semibold : .regular)
-        return .custom(family, size: size * FontManager.storedScale, relativeTo: style).weight(effectiveWeight)
+        if let family {
+            return .custom(family, size: size * FontManager.storedScale, relativeTo: style).weight(effectiveWeight)
+        }
+        return .system(size: size * FontManager.storedScale, weight: effectiveWeight)
     }
 
     /// Environment font for text that sets no font of its own; nil keeps the
