@@ -638,7 +638,7 @@ private struct SyncSettingsLink: View {
 // MARK: - Pages
 
 /// The grouped form shared by the settings root and its pages.
-private struct SettingsPageForm<Content: View>: View {
+struct SettingsPageForm<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -665,7 +665,7 @@ struct SettingsPageHeader: View {
     }
 }
 
-private extension View {
+extension View {
     func settingsPageTitle(_ title: LocalizedStringKey) -> some View {
         navigationTitle(title)
             #if os(iOS)
