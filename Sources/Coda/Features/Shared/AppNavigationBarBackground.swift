@@ -168,7 +168,7 @@ private struct AppRootNavigationTitle: ViewModifier {
                     ToolbarItem(placement: .principal) {
                         Text(title)
                             .font(.appText(.headline))
-                            .opacity(mainTitleHidden ? 1 : 0)
+                            .opacity(0)
                             .animation(.easeInOut(duration: 0.2), value: mainTitleHidden)
                             .accessibilityHidden(!mainTitleHidden)
                     }
