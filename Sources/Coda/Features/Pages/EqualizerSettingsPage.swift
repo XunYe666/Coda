@@ -89,9 +89,15 @@ struct EqualizerSettingsPage: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(Self.catalog, id: \.0) { entry in
-                            Button(entry.0) { category = entry.0 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(category == entry.0 ? .red : .gray.opacity(0.35))
+                            Button { withAnimation(.snappy) { category = entry.0 } } label: {
+                                Text(entry.0)
+                                    .font(.appText(.subheadline, weight: .semibold))
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .foregroundStyle(category == entry.0 ? .white : .primary)
+                                    .background(category == entry.0 ? Color.red : Color.secondary.opacity(0.15),
+                                                in: Capsule())
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -99,15 +105,34 @@ struct EqualizerSettingsPage: View {
                     ForEach(presets) { preset in
                         Button { apply(preset) } label: {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(preset.name).font(.appText(.subheadline, weight: .semibold))
-                                    .foregroundStyle(selectedName == preset.name ? .red : .primary)
+                                HStack(spacing: 4) {
+                                    Text(preset.name).font(.appText(.subheadline, weight: .semibold))
+                                        .foregroundStyle(selectedName == preset.name ? .red : .primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    if selectedName == preset.name {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(.red)
+                                    }
+                                }
                                 Text(preset.detail).font(.appText(.caption))
                                     .foregroundStyle(.secondary).lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
                             .padding(10)
-                            .background(Color.secondary.opacity(0.12),
-                                        in: RoundedRectangle(cornerRadius: 12))
+                            .background(selectedName == preset.name
+                                            ? Color.red.opacity(0.10)
+                                            : Color.secondary.opacity(0.10),
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(selectedName == preset.name
+                                                    ? Color.red.opacity(0.55) : .clear,
+                                                  lineWidth: 1.2)
+                            )
+                            .animation(.snappy, value: selectedName)
                         }
                         .buttonStyle(.plain)
                     }
@@ -138,7 +163,8 @@ struct EqualizerSettingsPage: View {
                     ForEach(gains.indices, id: \.self) { index in
                         VStack(spacing: 4) {
                             Text(String(format: "%+.0f", gains[index]))
-                                .font(.appText(.caption2)).foregroundStyle(.secondary)
+                                .font(.appText(.caption2, weight: .semibold))
+                                .foregroundStyle(gains[index] == 0 ? .secondary : .red)
                             Slider(value: $gains[index], in: -12...12, step: 0.5)
                                 .rotationEffect(.degrees(-90))
                                 .frame(width: 130, height: 28)
