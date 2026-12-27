@@ -178,7 +178,39 @@ final class PlayerService: ObservableObject {
         }
     }
     @Published private(set) var isBuffering = false {
-        didSet { updateLyricsCursor(at: livePlaybackTime); samplePlaybackReporting() }
+        didSet {
+            updateLyricsCursor(at: livePlaybackTime); samplePlaybackReporting()
+            if isBuffering, !oldValue { noteStall() }
+        }
+    }
+    private var stallTimes: [Date] = []
+    private var stallTrackID: Int?
+    private var stallCooldownUntil = Date.distantPast
+
+    /// 卡顿自动换源 (borrowed from mihua17/Coda v1.5.1): rebuffering
+    /// `stallSwitchCount` times within 30s switches to the custom
+    /// sources, or downgrades one tier when already on one.
+    private func noteStall() {
+        let settings = SettingsManager.shared
+        guard settings.stallAutoSwitch, isPlaying, progress > 5,
+              !isSwitchingAudioQuality, let track = currentTrack,
+              Date() > stallCooldownUntil else { return }
+        if stallTrackID != track.id { stallTrackID = track.id; stallTimes = [] }
+        let now = Date()
+        stallTimes = stallTimes.filter { now.timeIntervalSince($0) < 30 } + [now]
+        guard stallTimes.count >= max(2, settings.stallSwitchCount) else { return }
+        stallTimes = []
+        stallCooldownUntil = now.addingTimeInterval(30)
+        ToastCenter.shared.show(String(localized: "连续卡顿，自动换源中…"))
+        Task { @MainActor [weak self] in
+            guard let self, self.currentTrack?.id == track.id else { return }
+            if self.externalSource == nil {
+                await self.switchSource(to: .customQuality(settings.preferredPlaybackQuality))
+            } else if let served = self.servedQuality.flatMap(AudioQuality.init(rawValue:)),
+                      let index = AudioQuality.allCases.firstIndex(of: served), index > 0 {
+                await self.switchAudioQuality(to: AudioQuality.allCases[index - 1], alwaysHighest: false)
+            }
+        }
     }
     @Published private(set) var duration: TimeInterval = 0
     /// The file or address playing, for its bitrate (`PlaybackBitrate`).

@@ -248,6 +248,8 @@ final class SettingsManager: ObservableObject {
         static let enableAudioCache = "settings.enableAudioCache"
         static let preloadNextPercent = "settings.preloadNextPercent"
         static let autoBestSource = "settings.autoBestSource"
+        static let stallAutoSwitch = "settings.stallAutoSwitch"
+        static let stallSwitchCount = "settings.stallSwitchCount"
         static let audioCacheSizeMB = "settings.audioCacheSizeMB"
         static let audioCacheAutomatic = "settings.audioCacheAutomatic"
     }
@@ -388,6 +390,14 @@ final class SettingsManager: ObservableObject {
     /// ask the custom sources for a better version and switch to it.
     @Published var autoBestSource: Bool {
         didSet { UserDefaults.standard.set(autoBestSource, forKey: Keys.autoBestSource) }
+    }
+
+    /// 卡顿自动换源: repeated rebuffering switches source / downgrades.
+    @Published var stallAutoSwitch: Bool {
+        didSet { UserDefaults.standard.set(stallAutoSwitch, forKey: Keys.stallAutoSwitch) }
+    }
+    @Published var stallSwitchCount: Int {
+        didSet { UserDefaults.standard.set(stallSwitchCount, forKey: Keys.stallSwitchCount) }
     }
 
     /// Size the song cache from the device's free space instead of
@@ -539,6 +549,8 @@ final class SettingsManager: ObservableObject {
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         preloadNextPercent = defaults.object(forKey: Keys.preloadNextPercent) as? Int ?? 50
         autoBestSource = defaults.object(forKey: Keys.autoBestSource) as? Bool ?? true
+        stallAutoSwitch = defaults.object(forKey: Keys.stallAutoSwitch) as? Bool ?? true
+        stallSwitchCount = defaults.object(forKey: Keys.stallSwitchCount) as? Int ?? 3
         // A size somebody chose stays chosen; the untouched default becomes automatic.
         audioCacheAutomatic = defaults.object(forKey: Keys.audioCacheAutomatic) as? Bool
             ?? (defaults.object(forKey: Keys.audioCacheSizeMB) as? Int).map { $0 == AudioCache.defaultMaximumSizeMB } ?? true

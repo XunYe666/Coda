@@ -171,6 +171,22 @@ private struct PlaybackSourceSettingsPage: View {
                 Text("歌曲以低于期望音质的版本开始播放时（如命中缓存），自动去你的自定义音源找更高音质的版本并切过去，每首歌只试一次。会多耗一点音源配额。")
             }
             Section {
+                Toggle(isOn: $settings.stallAutoSwitch) {
+                    Label("卡顿自动换源", systemImage: "arrow.triangle.2.circlepath")
+                }
+                if settings.stallAutoSwitch {
+                    Stepper(value: $settings.stallSwitchCount, in: 2...5) {
+                        HStack {
+                            Text("连续卡顿触发次数")
+                            Spacer()
+                            Text("\(settings.stallSwitchCount) 次").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                Text("30 秒内连续卡顿达到次数时，自动切到你的自定义音源；已在自定义音源时降一档音质。")
+            }
+            Section {
                 HStack {
                     Label("预加载下一首", systemImage: "forward.fill")
                     Spacer()
