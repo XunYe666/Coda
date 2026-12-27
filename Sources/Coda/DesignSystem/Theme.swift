@@ -321,16 +321,6 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
                 // Specular highlight so the surface reads as real glass:
                 // a bright top rim fading down the sides, plus a soft
                 // sheen across the upper half.
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [.white.opacity(colorScheme == .dark ? 0.75 : 0.95),
-                                     .white.opacity(0.18),
-                                     .white.opacity(colorScheme == .dark ? 0.28 : 0.45)],
-                            startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1)
-                        .allowsHitTesting(false)
-                }
                 .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
                         radius: 12, y: 4)
         }
