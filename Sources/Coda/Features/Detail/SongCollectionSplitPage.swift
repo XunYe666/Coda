@@ -56,10 +56,19 @@ struct SongCollectionSplitPage<Sidebar: View, Content: View>: View {
     var body: some View {
         if phoneLayout.isEnabled {
             ScenePreservingScrollView(file: callerFile, line: callerLine) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.section) {
+                VStack(alignment: .leading, spacing: 0) {
                     sidebar()
-                    content()
-                    PlayerClearanceSpacer()
+                    // Track rows sit on a rounded sheet over the header,
+                    // like the official playlist page.
+                    VStack(alignment: .leading, spacing: 0) {
+                        content()
+                        PlayerClearanceSpacer()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Platform.windowBackgroundColor,
+                                in: UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16,
+                                                           style: .continuous))
+                    .padding(.top, -16)
                 }
             }
             #if os(iOS)

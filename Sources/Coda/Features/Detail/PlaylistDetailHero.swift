@@ -289,7 +289,72 @@ struct PlaylistDetailHero<Actions: View>: View {
         }
     }
 
+    /// Phone collections open like the official playlist page: cover on
+    /// the left, title/creator/metadata on the right, actions below —
+    /// never the big centred cover. Artist heroes (circular artwork)
+    /// keep the centred layout.
+    @ViewBuilder
     private var phoneHero: some View {
+        if circularArtwork {
+            centredHero
+        } else {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .top, spacing: 14) {
+                    Group {
+                        if isLoading {
+                            SkeletonView(cornerRadius: 10)
+                        } else {
+                            CachedAsyncImage(url: artworkURL?.resizedImageURL(512), animated: false)
+                        }
+                    }
+                    .frame(width: 110, height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
+                    .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if isLoading {
+                            SkeletonView(cornerRadius: 4).frame(width: 160, height: titleLineHeight)
+                        } else {
+                            Text(title)
+                                .font(.app(size: 20, weight: .bold))
+                                .lineLimit(2)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        HStack(spacing: 6) {
+                            if showsAvatar {
+                                CachedAsyncImage(url: avatarURL?.resizedImageURL(80), animated: false) {
+                                    Image(systemName: "person.crop.circle.fill")
+                                        .resizable()
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(width: 20, height: 20)
+                                .clipShape(Circle())
+                                .accessibilityHidden(true)
+                            }
+                            Text(subtitle).lineLimit(1)
+                        }
+                        .font(.app(size: 13))
+                        .foregroundStyle(.secondary)
+                        Text(metadataText)
+                            .font(.app(size: 13))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .padding(.top, 4)
+                    Spacer(minLength: 0)
+                }
+                actions()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 34)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var centredHero: some View {
+
         VStack(spacing: 0) {
             artwork
                 .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
