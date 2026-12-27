@@ -153,6 +153,7 @@ struct CardGrid<Content: View>: View {
     private var columns: [GridItem] {
         isCompact
             ? [GridItem(.flexible(), spacing: Theme.Spacing.component, alignment: .top),
+               GridItem(.flexible(), spacing: Theme.Spacing.component, alignment: .top),
                GridItem(.flexible(), spacing: Theme.Spacing.component, alignment: .top)]
             : [GridItem(.adaptive(minimum: minWidth, maximum: fixedColumnWidth ? minWidth : minWidth + 40),
                         spacing: Theme.Spacing.component, alignment: .top)]

@@ -294,7 +294,7 @@ struct AggregateLibrarySections: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 120)
             } else {
-                HomeCoverShelf(items: entries, cardWidth: Theme.Layout.cardSize, rows: 1) { entry in
+                HomeCoverShelf(items: entries, cardWidth: 108, rows: 1) { entry in
                     Button { openDestination(.playlist(entry.playlist.id)) } label: {
                         PlaylistCoverCard(playlist: entry.playlist, badge: entry.provider,
                                           badgeLabel: String(localized: "\(entry.playlist.trackCount) 首"))
