@@ -88,54 +88,73 @@ final class LocalPlaylistStore: ObservableObject {
     }
 }
 
+/// 本地歌单封面：取第一首歌的专辑图，没有歌时显示图标。
+private struct LocalPlaylistCover: View {
+    let playlist: LocalPlaylist
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Group {
+            if let cover = playlist.tracks.first?.album.picUrl, !cover.isEmpty,
+               let url = URL(string: cover) {
+                CachedAsyncImage(url: url.resizedImageURL(Int(size * 3)))
+            } else {
+                Image(systemName: playlist.isDefault ? "heart.fill" : "music.note.list")
+                    .foregroundStyle(Theme.accent)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.accent.opacity(0.12))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
+    }
+}
+
 /// 「本地歌单」 section on the 我的 page: create, open, delete.
 struct LocalPlaylistsSection: View {
     @ObservedObject private var store = LocalPlaylistStore.shared
+    @Environment(\.openDestination) private var openDestination
     @State private var showsCreate = false
     @State private var newName = ""
-    @State private var opened: LocalPlaylist?
+    @State private var removing: LocalPlaylist?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("本地歌单").font(.app(size: 17, weight: .bold))
-                Spacer()
+        VStack(alignment: .leading, spacing: Theme.Spacing.control) {
+            HStack(spacing: Theme.Spacing.small) {
+                Text("本地歌单")
+                    .font(Theme.Typography.cardTitle)
+                Text("\(store.playlists.count) 个歌单")
+                    .font(Theme.Typography.secondary)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Spacer(minLength: 0)
                 Button { showsCreate = true } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 22)).foregroundStyle(.red)
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 36, height: 36)
+                        .libraryGlass(in: Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("新建本地歌单")
             }
             if store.playlists.isEmpty {
                 Text("还没有本地歌单，点右上角 + 新建；播放页点红心会直接收藏进本地歌单。")
-                    .font(.appText(.footnote)).foregroundStyle(.secondary)
+                    .font(Theme.Typography.secondary)
+                    .foregroundStyle(.secondary)
             }
-            ForEach(store.playlists) { playlist in
-                Button { opened = playlist } label: {
-                    HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.red.opacity(0.12))
-                            .frame(width: 52, height: 52)
-                            .overlay {
-                                Image(systemName: playlist.isDefault ? "heart.fill" : "music.note.list")
-                                    .foregroundStyle(.red)
-                            }
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(playlist.name).font(.app(size: 16, weight: .semibold))
-                                .foregroundStyle(.primary).lineLimit(1)
-                            Text("\(playlist.tracks.count) 首").font(.appText(.footnote))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            LazyVStack(spacing: 0) {
+                ForEach(store.playlists) { playlist in
+                    Button { openDestination(.localPlaylist(playlist.id)) } label: {
+                        row(playlist)
                     }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button(role: .destructive) { store.delete(playlist) } label: {
-                        Label("删除歌单", systemImage: "trash")
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) { removing = playlist } label: {
+                            Label("删除歌单", systemImage: "trash")
+                        }
                     }
                 }
             }
@@ -149,50 +168,93 @@ struct LocalPlaylistsSection: View {
                 newName = ""
             }
         }
-        .sheet(item: $opened) { LocalPlaylistDetailView(playlistID: $0.id) }
+        .alert("删除歌单？", isPresented: Binding(get: { removing != nil },
+                                             set: { if !$0 { removing = nil } }),
+               presenting: removing) { playlist in
+            Button("删除", role: .destructive) { store.delete(playlist) }
+            Button("取消", role: .cancel) {}
+        } message: { playlist in
+            Text(playlist.name)
+        }
+    }
+
+    private func row(_ playlist: LocalPlaylist) -> some View {
+        HStack(spacing: Theme.Spacing.component) {
+            LocalPlaylistCover(playlist: playlist, size: 56)
+            VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                Text(playlist.name)
+                    .font(Theme.Typography.cardTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text("\(playlist.tracks.count) 首")
+                    .font(Theme.Typography.secondary)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
     }
 }
 
-/// One local playlist: tap a song to play the list from there, swipe to remove.
+/// One local playlist page: same song rows as other lists, swipe to remove.
 struct LocalPlaylistDetailView: View {
     let playlistID: UUID
     @ObservedObject private var store = LocalPlaylistStore.shared
-    @Environment(\.dismiss) private var dismiss
 
     private var playlist: LocalPlaylist? { store.playlists.first { $0.id == playlistID } }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if let playlist {
-                    if playlist.tracks.isEmpty {
-                        Text("还没有歌曲。播放时点红心，或点下方添加到歌单按钮选择这个歌单。")
-                            .foregroundStyle(.secondary)
+        List {
+            if let playlist {
+                header(playlist)
+                    .listRowSeparator(.hidden)
+                if playlist.tracks.isEmpty {
+                    Text("还没有歌曲。播放时点红心即可收藏。")
+                        .font(Theme.Typography.secondary)
+                        .foregroundStyle(.secondary)
+                        .listRowSeparator(.hidden)
+                }
+                ForEach(Array(playlist.tracks.enumerated()), id: \.element.id) { index, track in
+                    TrackRow(track: track, index: index, showsMoreButton: true) {
+                        play(playlist, from: track)
                     }
-                    ForEach(playlist.tracks) { track in
-                        Button {
-                            PlayerService.shared.play(tracks: playlist.tracks, source: .none, startAt: track)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(track.name).foregroundStyle(.primary).lineLimit(1)
-                                Text(track.artistNames).font(.appText(.footnote))
-                                    .foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                store.remove(track, from: playlistID)
-                            } label: { Label("移除", systemImage: "trash") }
-                        }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            store.remove(track, from: playlistID)
+                        } label: { Label("移除", systemImage: "trash") }
                     }
                 }
             }
-            .navigationTitle(playlist?.name ?? String(localized: "本地歌单"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
-                }
-            }
+            PlayerClearanceSpacer()
+                .listRowSeparator(.hidden)
         }
+        .listStyle(.plain)
+        .navigationTitle(playlist?.name ?? String(localized: "本地歌单"))
+    }
+
+    private func header(_ playlist: LocalPlaylist) -> some View {
+        HStack(spacing: Theme.Spacing.component) {
+            LocalPlaylistCover(playlist: playlist, size: 96)
+            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                Text(playlist.name).font(Theme.Typography.cardTitle).lineLimit(2)
+                Text("\(playlist.tracks.count) 首")
+                    .font(Theme.Typography.secondary)
+                    .foregroundStyle(.secondary)
+                if let first = playlist.tracks.first {
+                    Button { play(playlist, from: first) } label: {
+                        Label("播放全部", systemImage: "play.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func play(_ playlist: LocalPlaylist, from track: Track) {
+        PlayerService.shared.play(tracks: playlist.tracks, source: .none, startAt: track)
     }
 }
