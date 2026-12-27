@@ -47,12 +47,29 @@ enum FontImportError: LocalizedError {
 final class FontManager: ObservableObject {
     static let shared = FontManager()
     static let familyStorageKey = "font.family"
+    static let scaleStorageKey = "font.scalePercent"
+
+    /// User font-size scale, percent (100 = as designed).
+    @Published var scalePercent: Int {
+        didSet {
+            let clamped = min(max(scalePercent, 80), 130)
+            if clamped != scalePercent { scalePercent = clamped; return }
+            UserDefaults.standard.set(scalePercent, forKey: Self.scaleStorageKey)
+        }
+    }
+
+    nonisolated static var storedScale: CGFloat {
+        let value = UserDefaults.standard.integer(forKey: scaleStorageKey)
+        return CGFloat(value == 0 ? 100 : min(max(value, 80), 130)) / 100
+    }
 
     @Published private(set) var fonts: [ImportedFont] = []
     /// Selected family name, empty for the system font.
     @Published private(set) var selectedFamily: String = ""
 
     private init() {
+        let storedScale = UserDefaults.standard.integer(forKey: Self.scaleStorageKey)
+        scalePercent = storedScale == 0 ? 100 : min(max(storedScale, 80), 130)
         fonts = Self.loadMetadata()
         let stored = UserDefaults.standard.string(forKey: Self.familyStorageKey) ?? ""
         selectedFamily = fonts.contains { $0.family == stored } ? stored : ""
@@ -236,6 +253,7 @@ extension Font {
     /// synthesized emphasis, per CoreText); without one this is the system
     /// font exactly as before. Missing glyphs fall back automatically.
     static func app(size: CGFloat, weight: Weight = .regular, design: Design = .default) -> Font {
+        let size = size * FontManager.storedScale
         if let family = FontManager.storedFamily {
             return .custom(family, size: size).weight(weight)
         }
@@ -278,7 +296,7 @@ extension Font {
         }
         #endif
         let effectiveWeight = weight ?? (style == .headline ? .semibold : .regular)
-        return .custom(family, size: size, relativeTo: style).weight(effectiveWeight)
+        return .custom(family, size: size * FontManager.storedScale, relativeTo: style).weight(effectiveWeight)
     }
 
     /// Environment font for text that sets no font of its own; nil keeps the

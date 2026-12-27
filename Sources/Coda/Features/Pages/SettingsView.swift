@@ -376,6 +376,23 @@ private struct FontSettingsPage: View {
     var body: some View {
         SettingsPageForm {
             Section {
+                HStack {
+                    Text("字体大小")
+                    Spacer()
+                    Text("\(fontManager.scalePercent)%")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(
+                    get: { Double(fontManager.scalePercent) },
+                    set: { fontManager.scalePercent = Int($0.rounded()) }
+                ), in: 80...130, step: 5)
+                Text("预览：夜空中最亮的星 123")
+                    .font(.app(size: 17))
+            } footer: {
+                Text("100% 为默认大小，拖动后全 App 文字立即缩放，界面会刷新一次。")
+            }
+
+            Section {
                 fontRow(title: String(localized: "系统默认"), family: nil)
                 ForEach(fontManager.fonts) { font in
                     fontRow(title: font.family, family: font.family)

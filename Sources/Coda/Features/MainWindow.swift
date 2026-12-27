@@ -204,7 +204,7 @@ struct MainWindow: View {
 
     var body: some View {
         stageWithLifecycle
-            .id(fontManager.selectedFamily)
+            .id("\(fontManager.selectedFamily)-\(fontManager.scalePercent)")
             .appFontEnvironment()
             .onChange(of: accountSession.sessionRevision) { _ in
                 homePath = []

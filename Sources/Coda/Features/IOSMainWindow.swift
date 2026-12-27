@@ -871,7 +871,7 @@ public struct IOSMainWindow: View {
 
     public var body: some View {
         presentationRoot
-            .id(fontManager.selectedFamily)
+            .id("\(fontManager.selectedFamily)-\(fontManager.scalePercent)")
             .appFontEnvironment()
             .environment(\.nowPlayingTransitionNamespace, nowPlayingTransition)
             .modifier(PlayerChromeGate { showsNowPlaying in
