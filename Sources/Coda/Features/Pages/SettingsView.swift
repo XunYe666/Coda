@@ -23,6 +23,7 @@ enum SettingsPage: Hashable {
     /// 音源优选: source mode, quality preference, current song's sources.
     case playbackSource
     case equalizer
+    case homePlatform
     case customSources
     case plugins
     case storage
@@ -72,6 +73,7 @@ struct SettingsView: View {
             Section {
                 SettingsPageLink(page: .playbackSource, title: "音源优选", systemImage: "waveform")
                 SettingsPageLink(page: .equalizer, title: "音效", systemImage: "slider.horizontal.3")
+                SettingsPageLink(page: .homePlatform, title: "首页平台", systemImage: "house")
                 SettingsPageLink(page: .customSources, title: "自定义源管理", systemImage: "waveform.badge.plus")
                 PluginsSettingsLink()
             }
@@ -113,6 +115,7 @@ struct SettingsPageView: View {
         case .autoMix: AutoMixSettingsPage()
         case .playbackSource: PlaybackSourceSettingsPage()
         case .equalizer: EqualizerSettingsPage()
+        case .homePlatform: HomePlatformSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
         case .plugins: PluginsView()
         case .storage: StorageSettingsPage()
@@ -799,5 +802,33 @@ private struct AboutSettingsPage: View {
         SettingsPageForm { AboutSections(showsDisclaimer: $showsDisclaimer) }
             .sheet(isPresented: $showsDisclaimer) { DisclaimerView() }
             .settingsPageTitle("关于")
+    }
+}
+
+
+/// 首页平台: home shows one platform at a time, chosen here.
+private struct HomePlatformSettingsPage: View {
+    @ObservedObject private var mode = AggregateMode.shared
+    @AppStorage("home.selectedProvider") private var selectedProviderRaw = ""
+    var body: some View {
+        SettingsPageForm {
+            Section {
+                ForEach(mode.browsingProviders, id: \.rawValue) { provider in
+                    Button { selectedProviderRaw = provider.rawValue } label: {
+                        HStack {
+                            Text(provider.name).foregroundStyle(.primary)
+                            Spacer()
+                            if selectedProviderRaw == provider.rawValue
+                                || (selectedProviderRaw.isEmpty && provider == mode.browsingProviders.first) {
+                                Image(systemName: "checkmark").foregroundStyle(.red)
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text("首页只显示所选平台的推荐内容。")
+            }
+        }
+        .settingsPageTitle("首页平台")
     }
 }

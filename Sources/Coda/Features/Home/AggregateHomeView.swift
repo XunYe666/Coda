@@ -41,7 +41,6 @@ struct AggregateHomeView: View {
                     if mode.browsingProviders.isEmpty {
                         emptyPage
                     } else {
-                        platformPicker
                         if phoneLayout.isEnabled {
                             NetEaseHomeHeader(providers: selectedProvider.map { [$0] } ?? mode.browsingProviders,
                                               contentInset: phoneLayout.contentInset) { destination in
@@ -80,26 +79,6 @@ struct AggregateHomeView: View {
             async let library: Void = mode.refresh(force: force)
             await model.load(force: force)
             await library
-        }
-    }
-
-    /// Platform selector: home shows one platform at a time.
-    private var platformPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(mode.browsingProviders, id: \.rawValue) { provider in
-                    Button { withAnimation(.snappy) { selectedProviderRaw = provider.rawValue } } label: {
-                        Text(provider.name)
-                            .font(.appText(.subheadline, weight: .semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 7)
-                            .foregroundStyle(selectedProvider == provider ? .white : .primary)
-                            .background(selectedProvider == provider ? Color.red : Color.secondary.opacity(0.15),
-                                        in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, phoneLayout.contentInset)
         }
     }
 
