@@ -206,6 +206,7 @@ private struct AppNavigationBarBackground: ViewModifier {
     func body(content: Content) -> some View {
         titleTracking(content)
             #if os(iOS)
+            .modifier(TopScrollEdgeMaskHidden())
             .toolbarRole(.navigationStack)
             .toolbar(phoneLayout.isEnabled && !phoneLandscapeChrome ? .visible : .hidden, for: .navigationBar)
             .modifier(PhoneNavigationGlass(backgroundColor: pageBackground))
@@ -350,4 +351,19 @@ private final class NavigationGlassController: UIViewController {
     }
 }
 
+#endif
+
+
+#if os(iOS)
+/// Hides the iOS 26 scroll-edge blur mask at the top of every page.
+private struct TopScrollEdgeMaskHidden: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            content
+        }
+    }
+}
 #endif
