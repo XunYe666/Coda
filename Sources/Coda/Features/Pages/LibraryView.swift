@@ -7,6 +7,7 @@ struct LibraryView: View {
     @Environment(\.openDestination) private var openDestination
     @EnvironmentObject private var account: AccountStore
     @ObservedObject private var aggregate = AggregateMode.shared
+    @State private var showSettings = false
     @State private var statistics: ProfileStatistics?
 
     var phoneLayout = PhonePageLayout()
@@ -22,6 +23,39 @@ struct LibraryView: View {
             await saved
         }
         .task(id: account.authenticatedAccountID) { await loadStatistics() }
+        .toolbar {
+            if isPhone {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("设置")
+                }
+            }
+        }
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                SettingsView()
+                    .navigationTitle("设置")
+                    .navigationDestination(for: Destination.self) { destination in
+                        // Settings only links to its own pages; the rest goes through openDestination below.
+                        if case .settings(let page) = destination { SettingsPageView(page: page) }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完成") {
+                                showSettings = false
+                            }
+                        }
+                    }
+            }
+            .modifier(SettingsDestinationRouting { destination in
+                showSettings = false
+                openDestination(destination)
+            })
+        }
     }
 
     private func refresh(force: Bool) async {

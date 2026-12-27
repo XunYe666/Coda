@@ -2,7 +2,7 @@ import QuartzCore
 import SwiftUI
 
 enum IOSTab: Hashable {
-    case home, search, library, settings
+    case home, search, library
 }
 
 extension IOSTab {
@@ -11,7 +11,6 @@ extension IOSTab {
         .init(tab: .home, title: "首页", icon: "house"),
         .init(tab: .search, title: "搜索", icon: "magnifyingglass"),
         .init(tab: .library, title: "我的", icon: "person"),
-        .init(tab: .settings, title: "设置", icon: "gearshape"),
     ]
 }
 
@@ -385,7 +384,6 @@ enum LandscapeShortcut: Hashable {
         case .tab(.home): return "house"
         case .tab(.search): return "magnifyingglass"
         case .tab(.library): return "person"
-        case .tab(.settings): return "gearshape"
         case .library(.cloud): return "icloud"
         case .library(.recents): return "clock"
         case .library(.downloaded): return "arrow.down"
@@ -398,7 +396,6 @@ enum LandscapeShortcut: Hashable {
         case .tab(.home): return String(localized: "首页")
         case .tab(.search): return String(localized: "搜索")
         case .tab(.library): return String(localized: "我的")
-        case .tab(.settings): return String(localized: "设置")
         case .library(.cloud): return String(localized: "云盘")
         case .library(.recents): return String(localized: "最近")
         case .library(.downloaded): return String(localized: "下载")

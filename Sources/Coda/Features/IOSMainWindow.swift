@@ -851,7 +851,6 @@ public struct IOSMainWindow: View {
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
-    @State private var settingsPath: [Destination] = []
     @State private var iPadPath: [Destination] = []
 
     public init() {
@@ -1139,9 +1138,6 @@ public struct IOSMainWindow: View {
             Tab("我的", systemImage: "person", value: .library) {
                 tabStack(.library) { LibraryView(showLogin: $showLogin) }
             }
-            Tab("设置", systemImage: "gearshape", value: .settings) {
-                tabStack(.settings) { SettingsView().navigationTitle("设置") }
-            }
         }
         // A tap on the bar goes through `tabSelection`, so it still pushes the pages;
         // changes made from code (the landscape bar, Cover Flow) are mirrored back.
@@ -1163,7 +1159,6 @@ public struct IOSMainWindow: View {
                     page(.home, width: width) { tabStack(.home) { HomeView() } }
                     page(.search, width: width) { tabStack(.search) { SearchView(query: "").id(account.sessionRevision) } }
                     page(.library, width: width) { tabStack(.library) { LibraryView(showLogin: $showLogin) } }
-                    page(.settings, width: width) { tabStack(.settings) { SettingsView().navigationTitle("设置") } }
                 }
             }
             // Changes made under Cover Flow's own row push follow at once.
@@ -1328,7 +1323,6 @@ public struct IOSMainWindow: View {
         case .home: homePath = []
         case .search: searchPath = []
         case .library: libraryPath = []
-        case .settings: settingsPath = []
         }
     }
 
@@ -1385,7 +1379,6 @@ public struct IOSMainWindow: View {
         case .home: return $homePath
         case .search: return $searchPath
         case .library: return $libraryPath
-        case .settings: return $settingsPath
         }
     }
 }
