@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from MeloX a41ea0e1 and 8dc11423 (GPL-3.0-only). See ThirdPartyNotices/MeloX.md.
 @preconcurrency import AVFoundation
+import AudioToolbox
 
 enum AudioPlaybackState: Equatable { case idle, loading, paused, playing }
 
@@ -306,7 +307,8 @@ final class UserEqualizerProcessor {
     static let changedNotification = Notification.Name("coda.equalizerChanged")
     private var equalizer: AVAudioUnitEQ?
     private var reverb: AVAudioUnitReverb?
-    private var distortion: AVAudioUnitDistortion?
+    private var spatial: AVAudioUnitEffect?
+    private var dynamics: AVAudioUnitEffect?
     private var observer: NSObjectProtocol?
 
     static var isEnabled: Bool {
@@ -331,15 +333,17 @@ final class UserEqualizerProcessor {
         self.equalizer = equalizer
         let reverb = AVAudioUnitReverb()
         self.reverb = reverb
-        let distortion = AVAudioUnitDistortion()
-        distortion.loadFactoryPreset(.multiEchoTight1)
-        self.distortion = distortion
+        // mihua17/Coda Studio DSP: spatial/tube/exciter AU + dynamics.
+        let spatial = CodaSpatialAUAudioUnit.makeEffectNode()
+        self.spatial = spatial
+        let dynamics = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+            componentType: kAudioUnitType_Effect,
+            componentSubType: kAudioUnitSubType_DynamicsProcessor,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0, componentFlagsMask: 0))
+        self.dynamics = dynamics
         apply()
-        player.attach(nodes: [equalizer, reverb, distortion])
-        // Stereo width (M/S) + tube-style soft saturation, sample level.
-        player.frameFiltering.add(entry: "coda.studioDSP") { buffer, _ in
-            Self.process(buffer)
-        }
+        player.attach(nodes: [equalizer, reverb, dynamics, spatial])
         if observer == nil {
             observer = NotificationCenter.default.addObserver(
                 forName: Self.changedNotification, object: nil, queue: .main) { [weak self] _ in
@@ -372,35 +376,41 @@ final class UserEqualizerProcessor {
             default: .smallRoom
             })
         }
-        if let distortion {
-            let tube = Self.isEnabled ? defaults.double(forKey: "eq.tubeWarmth") : 0
-            distortion.wetDryMix = Float(tube * 18)
-            distortion.preGain = Float(tube * 6)
+        if let spatialAU = spatial?.auAudioUnit as? CodaSpatialAUAudioUnit {
+            spatialAU.snapshot = Self.isEnabled ? StudioDSPSnapshot(
+                stereoWidth: Float(defaults.object(forKey: "eq.stereoWidth") as? Double ?? 1),
+                spatialMode: AudioSpatialMode(rawValue: defaults.string(forKey: "eq.spatialMode") ?? "off") ?? .off,
+                spatialDepth: Float(defaults.double(forKey: "eq.spatialDepth")),
+                bassPunch: Float(defaults.double(forKey: "eq.bassPunch")),
+                detailExciter: Float(defaults.double(forKey: "eq.exciter")),
+                tubeWarmth: Float(defaults.double(forKey: "eq.tubeWarmth")),
+                transientClarity: Float(defaults.double(forKey: "eq.transientClarity")),
+                softLimiterEnabled: true
+            ) : .identity
+        }
+        if let dynamics {
+            let mode = Self.isEnabled ? (defaults.string(forKey: "eq.dynamicsMode") ?? "off") : "off"
+            dynamics.bypass = mode == "off"
+            if mode != "off" {
+                let (threshold, headRoom, attack, release, gain): (Float, Float, Float, Float, Float) =
+                    switch mode {
+                    case "night": (-28, 4, 0.005, 0.18, 3.5)
+                    case "punch": (-14, 8, 0.015, 0.08, 1.5)
+                    default: (-20, 6, 0.008, 0.14, 2.0)
+                    }
+                let au = dynamics.audioUnit
+                AudioUnitSetParameter(au, kDynamicsProcessorParam_Threshold, kAudioUnitScope_Global, 0, threshold, 0)
+                AudioUnitSetParameter(au, kDynamicsProcessorParam_HeadRoom, kAudioUnitScope_Global, 0, headRoom, 0)
+                AudioUnitSetParameter(au, kDynamicsProcessorParam_AttackTime, kAudioUnitScope_Global, 0, attack, 0)
+                AudioUnitSetParameter(au, kDynamicsProcessorParam_ReleaseTime, kAudioUnitScope_Global, 0, release, 0)
+                AudioUnitSetParameter(au, kDynamicsProcessorParam_OverallGain, kAudioUnitScope_Global, 0, gain, 0)
+            }
         }
     }
 
-    nonisolated private static func process(_ buffer: AVAudioPCMBuffer) {
-        let defaults = UserDefaults.standard
-        guard defaults.object(forKey: "eq.enabled") as? Bool == true,
-              buffer.format.channelCount >= 2,
-              let channels = buffer.floatChannelData else { return }
-        let width = Float(defaults.object(forKey: "eq.stereoWidth") as? Double ?? 1)
-        let tube = Float(defaults.double(forKey: "eq.tubeWarmth"))
-        let depth = Float(defaults.double(forKey: "eq.spatialDepth"))
-        let effectiveWidth = width + depth * 0.3
-        guard abs(effectiveWidth - 1) > 0.01 || tube > 0.01 else { return }
-        let frames = Int(buffer.frameLength)
-        let left = channels[0], right = channels[1]
-        let drive = 1 + tube * 1.5
-        for i in 0..<frames {
-            let mid = (left[i] + right[i]) * 0.5
-            let side = (left[i] - right[i]) * 0.5 * effectiveWidth
-            var l = mid + side, r = mid - side
-            if tube > 0.01 {
-                l = tanh(l * drive) / drive
-                r = tanh(r * drive) / drive
-            }
-            left[i] = l; right[i] = r
-        }
-    }
+
+/// Spatial modes from mihua17/Coda Studio DSP (stored keys).
+enum AudioSpatialMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case off, wideStage, surround3D, orbital8D, cinemaWide
+    var id: String { rawValue }
 }
