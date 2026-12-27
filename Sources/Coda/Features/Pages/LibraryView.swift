@@ -23,6 +23,10 @@ struct LibraryView: View {
             await saved
         }
         .task(id: account.authenticatedAccountID) { await loadStatistics() }
+        #if os(iOS)
+        // Full-bleed header: no nav-bar mask over the background image.
+        .toolbarBackground(isPhone ? .hidden : .automatic, for: .navigationBar)
+        #endif
         .toolbar {
             if isPhone {
                 ToolbarItem(placement: .primaryAction) {
