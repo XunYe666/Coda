@@ -302,12 +302,12 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
     @available(iOS 26.0, macOS 26.0, *)
     private var nativeGlass: Glass {
         let opacity = GlassSurfaceStyle.clampedOpacity(glassOpacity)
-        let tint = (colorScheme == .dark ? Color.black : Color.white).opacity(opacity * 0.9)
+        let tint = (colorScheme == .dark ? Color.black : Color.white).opacity(opacity * 0.35)
         switch (interactive, opacity > 0) {
-        case (true, true): return .regular.tint(tint).interactive()
-        case (true, false): return .regular.interactive()
-        case (false, true): return .regular.tint(tint)
-        case (false, false): return .regular
+        case (true, true): return .clear.tint(tint).interactive()
+        case (true, false): return .clear.interactive()
+        case (false, true): return .clear.tint(tint)
+        case (false, false): return .clear
         }
     }
     #endif
@@ -329,13 +329,6 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
                                      .white.opacity(colorScheme == .dark ? 0.28 : 0.45)],
                             startPoint: .top, endPoint: .bottom),
                         lineWidth: 1)
-                        .allowsHitTesting(false)
-                }
-                .overlay {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [.white.opacity(colorScheme == .dark ? 0.16 : 0.28), .clear],
-                            startPoint: .top, endPoint: .center))
                         .allowsHitTesting(false)
                 }
                 .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
