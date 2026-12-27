@@ -122,7 +122,15 @@ struct DetailArtworkBackground: ViewModifier {
     @State private var foregroundScheme: ColorScheme?
 
     private var palette: DetailArtworkAssets {
-        assets ?? .fallback(dark: systemScheme == .dark)
+        let base = assets ?? .fallback(dark: systemScheme == .dark)
+        // System dark mode wins over a light cover: QQ/AM plugin playlists
+        // stayed white because the palette followed the artwork alone.
+        guard systemScheme == .dark, !base.isDark else { return base }
+        return DetailArtworkAssets(
+            red: base.red * 0.22 + 0.03,
+            green: base.green * 0.22 + 0.03,
+            blue: base.blue * 0.22 + 0.03,
+            isDark: true, blurredImage: base.blurredImage)
     }
 
     var phoneLayout = PhonePageLayout()
@@ -183,7 +191,7 @@ struct DetailArtworkBackground: ViewModifier {
                 var transaction = Transaction(animation: nil)
                 transaction.disablesAnimations = true
                 withTransaction(transaction) {
-                    foregroundScheme = loaded.isDark ? .dark : .light
+                    foregroundScheme = (loaded.isDark || systemScheme == .dark) ? .dark : .light
                 }
             }
     }
