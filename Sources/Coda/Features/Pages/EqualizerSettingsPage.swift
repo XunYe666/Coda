@@ -103,7 +103,9 @@ struct EqualizerSettingsPage: View {
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(presets) { preset in
-                        Button { apply(preset) } label: {
+                        // onTapGesture, not Button: inside the Form the first
+                        // Button tap only focused the row, needing two taps.
+                        Group {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 4) {
                                     Text(preset.name).font(.appText(.subheadline, weight: .semibold))
@@ -134,7 +136,8 @@ struct EqualizerSettingsPage: View {
                             )
                             .animation(.snappy, value: selectedName)
                         }
-                        .buttonStyle(.plain)
+                        .contentShape(Rectangle())
+                        .onTapGesture { apply(preset) }
                     }
                 }
                 if !customPresets.isEmpty {
