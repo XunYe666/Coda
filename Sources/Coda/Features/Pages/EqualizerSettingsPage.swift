@@ -164,7 +164,7 @@ struct EqualizerSettingsPage: View {
                         VStack(spacing: 4) {
                             Text(String(format: "%+.0f", gains[index]))
                                 .font(.appText(.caption2, weight: .semibold))
-                                .foregroundStyle(gains[index] == 0 ? .secondary : .red)
+                                .foregroundStyle(gains[index] == 0 ? Color.secondary : Color.red)
                             Slider(value: $gains[index], in: -12...12, step: 0.5)
                                 .rotationEffect(.degrees(-90))
                                 .frame(width: 130, height: 28)
