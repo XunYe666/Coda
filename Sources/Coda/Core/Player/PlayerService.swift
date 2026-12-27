@@ -804,7 +804,7 @@ final class PlayerService: ObservableObject {
         let settings = SettingsManager.shared
         guard settings.highestQualityFirst, let track = currentTrack,
               autoBestAttemptedGeneration != resolveGeneration,
-              externalSource == nil, !isSwitchingAudioQuality,
+              !isSwitchingAudioQuality,
               networkState.connected,
               let served = servedQuality.flatMap(AudioQuality.init(rawValue:)) else { return }
         let desired = settings.preferredPlaybackQuality
@@ -821,7 +821,7 @@ final class PlayerService: ObservableObject {
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard let self, self.currentTrack?.id == track.id,
-                  self.externalSource == nil, !self.isSwitchingAudioQuality else { return }
+                  !self.isSwitchingAudioQuality else { return }
             await self.switchSource(to: .customQuality(desired))
         }
     }
