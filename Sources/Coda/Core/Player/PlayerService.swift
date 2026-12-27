@@ -802,7 +802,7 @@ final class PlayerService: ObservableObject {
     /// attempt per track.
     private func maybeAutoBestSource() {
         let settings = SettingsManager.shared
-        guard settings.autoBestSource, let track = currentTrack,
+        guard settings.autoBestSource, settings.highestQualityFirst, let track = currentTrack,
               autoBestAttemptedTrackID != track.id,
               externalSource == nil, !isSwitchingAudioQuality,
               networkState.connected,
@@ -812,6 +812,11 @@ final class PlayerService: ObservableObject {
         guard let servedIndex = order.firstIndex(of: served),
               let desiredIndex = order.firstIndex(of: desired),
               servedIndex < desiredIndex else { return }
+        // 优先原平台: a lossless-or-better own-platform stream already
+        // satisfies; do not spend custom-source quota chasing higher.
+        if settings.preferOriginalPlatform,
+           let losslessIndex = order.firstIndex(of: .lossless),
+           servedIndex >= losslessIndex { return }
         autoBestAttemptedTrackID = track.id
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(2))

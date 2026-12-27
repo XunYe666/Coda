@@ -107,11 +107,30 @@ final class CustomSourcesPresentation: ObservableObject {
 /// after them; the order is kept automatically and cannot be changed by hand.
 struct CustomSourcesSection: View {
     @ObservedObject private var store = CustomSourceStore.shared
+    @ObservedObject private var settings = SettingsManager.shared
     @ObservedObject var presentation: CustomSourcesPresentation
     @EnvironmentObject private var fileImporter: FilePicker
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        Section {
+            Toggle(isOn: $settings.highestQualityFirst) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("最高音质优先（多源比对择优 + 单曲记忆）")
+                    Text("请求无损/Hi-Res/母带时，耐心等待自定义源返回更高音质而不被官方低音质抢先截胡；并记住手动切过的高音质音源，下次播放直接沿用")
+                        .font(Theme.Typography.caption).foregroundStyle(.secondary)
+                }
+            }
+            Toggle(isOn: $settings.preferOriginalPlatform) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("优先使用歌曲所属原平台音源")
+                    Text("原平台已给出无损或更高音质时直接播放、不额外消耗自定义源额度；不满足时再竞速自定义源")
+                        .font(Theme.Typography.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            SettingsPageHeader("音源解析策略")
+        }
         Section {
             ForEach(store.sources) { source in
                 row(source)
