@@ -302,7 +302,7 @@ final class AutoMixEqualizerProcessor {
 /// 专业音效: the user's 10-band parametric EQ + preamp, applied live.
 @MainActor
 final class UserEqualizerProcessor {
-    static let frequencies: [Float] = [31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
+    static let frequencies: [Float] = [32, 64, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
     static let changedNotification = Notification.Name("coda.equalizerChanged")
     private var equalizer: AVAudioUnitEQ?
     private var observer: NSObjectProtocol?
