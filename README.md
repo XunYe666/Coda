@@ -160,7 +160,7 @@ iPhone 横屏时，音乐库、歌单与专辑变成带倒影的封面流，滑�
 
 ## 下载
 
-前往 [Releases](https://github.com/Wow-CaiCai/Coda/releases) 获取最新版本，更新内容见 [CHANGELOG](CHANGELOG.md)。
+前往 [Releases](https://github.com/XunYe666/Coda/releases) 获取最新版本，更新内容见 [CHANGELOG](CHANGELOG.md)。
 
 - **Mac**：使用 ad-hoc 签名，未经公证，首次打开需在「系统设置 › 隐私与安全性」中允许。支持 Apple 芯片与 Intel，应用内置自动更新。
 - **iPhone / iPad**：提供未签名 IPA，可通过 AltStore 或 SideStore 安装，并添加源以接收更新。

@@ -18,7 +18,7 @@ struct CodaIdentityTests {
     }
 
     @Test func unreleasedRepositoryHasAnUnderstandableResponse() throws {
-        let url = try #require(URL(string: "https://api.github.com/repos/Wow-CaiCai/Coda/releases/latest"))
+        let url = try #require(URL(string: "https://api.github.com/repos/XunYe666/Coda/releases/latest"))
         let response = try #require(HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil))
         #expect(throws: ReleaseChecker.UpdateError.self) {
             try ReleaseChecker.parseLatest(data: Data(), response: response)
@@ -26,9 +26,9 @@ struct CodaIdentityTests {
     }
 
     @Test func newReleaseUsesCodaAsset() throws {
-        let url = try #require(URL(string: "https://api.github.com/repos/Wow-CaiCai/Coda/releases/latest"))
+        let url = try #require(URL(string: "https://api.github.com/repos/XunYe666/Coda/releases/latest"))
         let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
-        let payload = Data(#"{"tag_name":"v0.1.1","html_url":"https://github.com/Wow-CaiCai/Coda/releases/tag/v0.1.1","assets":[{"name":"Coda-iOS-0.1.1.ipa","browser_download_url":"https://github.com/Wow-CaiCai/Coda/releases/download/v0.1.1/Coda-iOS-0.1.1.ipa"}]}"#.utf8)
+        let payload = Data(#"{"tag_name":"v0.1.1","html_url":"https://github.com/XunYe666/Coda/releases/tag/v0.1.1","assets":[{"name":"Coda-iOS-0.1.1.ipa","browser_download_url":"https://github.com/XunYe666/Coda/releases/download/v0.1.1/Coda-iOS-0.1.1.ipa"}]}"#.utf8)
         let release = try ReleaseChecker.parseLatest(data: payload, response: response)
         #expect(release.version == "0.1.1")
         #expect(release.ipaURL?.lastPathComponent == "Coda-iOS-0.1.1.ipa")
