@@ -329,12 +329,14 @@ private struct CompatibleGlassSurface<S: Shape>: ViewModifier {
                                      .white.opacity(colorScheme == .dark ? 0.28 : 0.45)],
                             startPoint: .top, endPoint: .bottom),
                         lineWidth: 1)
+                        .allowsHitTesting(false)
                 }
                 .overlay {
                     shape.fill(
                         LinearGradient(
                             colors: [.white.opacity(colorScheme == .dark ? 0.16 : 0.28), .clear],
                             startPoint: .top, endPoint: .center))
+                        .allowsHitTesting(false)
                 }
                 .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
                         radius: 12, y: 4)
