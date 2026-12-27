@@ -366,15 +366,16 @@ final class UserEqualizerProcessor {
         if let reverb {
             let kind = defaults.string(forKey: "eq.reverbKind") ?? "off"
             reverb.wetDryMix = Self.isEnabled ? Float(defaults.double(forKey: "eq.reverbWet")) : 0
-            reverb.loadFactoryPreset(switch kind {
-            case "studio": .smallRoom
-            case "jazzClub": .mediumHall
-            case "concertHall": .largeHall
-            case "liveArena": .largeHall2
-            case "cinema": .largeChamber
-            case "cathedral": .cathedral
-            default: .smallRoom
-            })
+            let preset: AVAudioUnitReverbPreset
+            switch kind {
+            case "jazzClub": preset = .mediumHall
+            case "concertHall": preset = .largeHall
+            case "liveArena": preset = .largeHall2
+            case "cinema": preset = .largeChamber
+            case "cathedral": preset = .cathedral
+            default: preset = .smallRoom
+            }
+            reverb.loadFactoryPreset(preset)
         }
         if let spatialAU = spatial?.auAudioUnit as? CodaSpatialAUAudioUnit {
             spatialAU.snapshot = Self.isEnabled ? StudioDSPSnapshot(
@@ -392,12 +393,12 @@ final class UserEqualizerProcessor {
             let mode = Self.isEnabled ? (defaults.string(forKey: "eq.dynamicsMode") ?? "off") : "off"
             dynamics.bypass = mode == "off"
             if mode != "off" {
-                let (threshold, headRoom, attack, release, gain): (Float, Float, Float, Float, Float) =
-                    switch mode {
-                    case "night": (-28, 4, 0.005, 0.18, 3.5)
-                    case "punch": (-14, 8, 0.015, 0.08, 1.5)
-                    default: (-20, 6, 0.008, 0.14, 2.0)
-                    }
+                let threshold: Float, headRoom: Float, attack: Float, release: Float, gain: Float
+                switch mode {
+                case "night": (threshold, headRoom, attack, release, gain) = (-28, 4, 0.005, 0.18, 3.5)
+                case "punch": (threshold, headRoom, attack, release, gain) = (-14, 8, 0.015, 0.08, 1.5)
+                default: (threshold, headRoom, attack, release, gain) = (-20, 6, 0.008, 0.14, 2.0)
+                }
                 let au = dynamics.audioUnit
                 AudioUnitSetParameter(au, kDynamicsProcessorParam_Threshold, kAudioUnitScope_Global, 0, threshold, 0)
                 AudioUnitSetParameter(au, kDynamicsProcessorParam_HeadRoom, kAudioUnitScope_Global, 0, headRoom, 0)
