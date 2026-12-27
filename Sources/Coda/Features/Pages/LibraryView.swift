@@ -25,7 +25,7 @@ struct LibraryView: View {
         .task(id: account.authenticatedAccountID) { await loadStatistics() }
         #if os(iOS)
         // Full-bleed header: no nav-bar mask over the background image.
-        .toolbarBackground(isPhone ? .hidden : .automatic, for: .navigationBar)
+        .modifier(LibraryTopMaskHidden(enabled: isPhone))
         #endif
         .toolbar {
             if isPhone {
@@ -215,3 +215,28 @@ private struct SettingsDestinationRouting: ViewModifier {
         content.environment(\.openDestination, router.action(handler))
     }
 }
+
+
+#if os(iOS)
+/// Hides the navigation bar background and the iOS 26 scroll-edge
+/// mask so the profile header image shows through to the status bar.
+private struct LibraryTopMaskHidden: ViewModifier {
+    let enabled: Bool
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            if #available(iOS 26.0, *) {
+                content
+                    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                    .scrollEdgeEffectHidden(true, for: .top)
+            } else if #available(iOS 18.0, *) {
+                content.toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            } else {
+                content.toolbarBackground(.hidden, for: .navigationBar)
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif
