@@ -159,29 +159,23 @@ final class ExploreCategoryModel: ObservableObject {
         let request = generation
         isLoading = true
         for key in targets { states[key]?.error = nil }
-        await Task {
-            await withTaskGroup(of: (Key, Result<ExplorePage, Error>).self) { group in
-                for key in targets {
-                    let cursor = states[key]?.next ?? .init()
-                    let fetch = fetch
-                    group.addTask { @MainActor in
-                        do { return (key, .success(try await fetch(key.source, cursor))) }
-                        catch { return (key, .failure(error)) }
-                    }
-                }
-                for await (key, result) in group {
-                    guard generation == request else { continue }
-                    switch result {
-                    case .success(let page):
-                        rounds[round][key] = page.playlists
-                        states[key]?.next = page.next
-                        mix()
-                    case .failure(let error):
-                        states[key]?.error = error.localizedDescription
-                    }
-                }
+        // Sequential, not a task group: @MainActor task-group children
+        // crashed on device (TaskGroup::offer null parent, search tab,
+        // 2026-12-26 and 2026-12-27). Platforms are few; each shelf
+        // still updates as its platform answers.
+        for key in targets {
+            let cursor = states[key]?.next ?? .init()
+            do {
+                let page = try await fetch(key.source, cursor)
+                guard generation == request else { continue }
+                rounds[round][key] = page.playlists
+                states[key]?.next = page.next
+                mix()
+            } catch {
+                guard generation == request else { continue }
+                states[key]?.error = error.localizedDescription
             }
-        }.value
+        }
         guard generation == request else { return }
         revision += 1
         isSettled = true
