@@ -8,6 +8,7 @@ struct EqualizerSettingsPage: View {
     @AppStorage("eq.presetName") private var presetName = ""
     @State private var gains: [Double] = UserEqualizerProcessor.gains.map(Double.init)
     @State private var category = "苹果精调"
+    @State private var selectedName = UserDefaults.standard.string(forKey: "eq.presetName") ?? ""
     @State private var customPresets: [String: [Double]] =
         (UserDefaults.standard.dictionary(forKey: "eq.customPresets") as? [String: [Double]]) ?? [:]
     @State private var savingName = ""
@@ -99,7 +100,7 @@ struct EqualizerSettingsPage: View {
                         Button { apply(preset) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(preset.name).font(.appText(.subheadline, weight: .semibold))
-                                    .foregroundStyle(presetName == preset.name ? .red : .primary)
+                                    .foregroundStyle(selectedName == preset.name ? .red : .primary)
                                 Text(preset.detail).font(.appText(.caption))
                                     .foregroundStyle(.secondary).lineLimit(2)
                             }
@@ -115,7 +116,7 @@ struct EqualizerSettingsPage: View {
                     ForEach(customPresets.keys.sorted(), id: \.self) { name in
                         Button {
                             gains = customPresets[name] ?? gains
-                            presetName = name; enabled = true; save()
+                            presetName = name; selectedName = name; enabled = true; save()
                         } label: { Label(name, systemImage: "person.crop.circle") }
                     }
                     .onDelete { offsets in
@@ -127,7 +128,7 @@ struct EqualizerSettingsPage: View {
                 }
                 Button("恢复原声", role: .destructive) {
                     gains = Array(repeating: 0, count: 10); preamp = 0
-                    presetName = ""; enabled = false; save()
+                    presetName = ""; selectedName = ""; enabled = false; save()
                 }
             } header: {
                 Text("音效预设")
@@ -141,7 +142,7 @@ struct EqualizerSettingsPage: View {
                             Slider(value: $gains[index], in: -12...12, step: 0.5)
                                 .rotationEffect(.degrees(-90))
                                 .frame(width: 130, height: 28)
-                                .onChange(of: gains[index]) { _ in presetName = ""; save() }
+                                .onChange(of: gains[index]) { _ in presetName = ""; selectedName = ""; save() }
                             Text(Self.labels[index])
                                 .font(.appText(.caption2)).foregroundStyle(.secondary)
                         }
@@ -195,7 +196,7 @@ struct EqualizerSettingsPage: View {
         defaults.set(preset.spatial, forKey: "eq.spatialMode")
         defaults.set(preset.transient, forKey: "eq.transientClarity")
         defaults.set(preset.dynamics, forKey: "eq.dynamicsMode")
-        presetName = preset.name; enabled = true; save()
+        presetName = preset.name; selectedName = preset.name; enabled = true; save()
     }
 
     private func save() {
