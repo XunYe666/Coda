@@ -74,8 +74,8 @@ struct MainWindow: View {
 #endif
     @State private var destinationRouter = DestinationRouter()
     @State private var loginRouter = ActionRouter()
-    @State private var popRouters: [IOSTab: ActionRouter] = [.home: ActionRouter(), .search: ActionRouter(), .library: ActionRouter()]
-    @State private var tabVisibility: [IOSTab: TabVisibility] = [.home: TabVisibility(), .search: TabVisibility(), .library: TabVisibility()]
+    @State private var popRouters: [IOSTab: ActionRouter] = [.home: ActionRouter(), .search: ActionRouter(), .library: ActionRouter(), .settings: ActionRouter()]
+    @State private var tabVisibility: [IOSTab: TabVisibility] = [.home: TabVisibility(), .search: TabVisibility(), .library: TabVisibility(), .settings: TabVisibility()]
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
@@ -125,6 +125,7 @@ struct MainWindow: View {
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
+    @State private var settingsPath: [Destination] = []
     @State private var searchFocusRequested = false
     @State private var showLogin = false
     @State private var coverFlowAnimatesSlide = true
@@ -144,6 +145,7 @@ struct MainWindow: View {
         case .home: return $homePath
         case .search: return $searchPath
         case .library: return $libraryPath
+        case .settings: return $settingsPath
         }
     }
 
@@ -514,6 +516,7 @@ struct MainWindow: View {
                     SearchView(query: "", focusRequested: $searchFocusRequested).id(accountSession.sessionRevision)
                 }
                 tabPage(.library, width: size.width) { LibraryView(showLogin: $showLogin) }
+                tabPage(.settings, width: size.width) { SettingsView().navigationTitle("设置") }
             }
             // iPad pages fill their window, which already hides a tab pushed
             // aside. Clipping here would end them at the safe area and cut
