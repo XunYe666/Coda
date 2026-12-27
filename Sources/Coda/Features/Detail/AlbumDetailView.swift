@@ -141,6 +141,7 @@ struct AlbumDetailView: View {
         .musicLibraryNavigationTitle(album?.name ?? String(localized: "专辑"), enabled: true)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         #endif
     }
 

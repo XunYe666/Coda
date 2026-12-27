@@ -236,6 +236,7 @@ struct PlaylistDetailView: View {
         .musicLibraryNavigationTitle(displayedDetail?.name ?? String(localized: "歌单"), enabled: true)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             if isCompact, let detail = displayedDetail {
@@ -403,7 +404,7 @@ struct PlaylistDetailView: View {
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(.white.opacity(0.20), in: Capsule())
+        .compatGlass(interactive: true, in: Capsule())
         .contentShape(Capsule())
     }
 
