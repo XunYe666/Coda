@@ -407,7 +407,7 @@ final class UserEqualizerProcessor {
             }
         }
     }
-
+}
 
 /// Spatial modes from mihua17/Coda Studio DSP (stored keys).
 enum AudioSpatialMode: String, Codable, CaseIterable, Identifiable, Sendable {
