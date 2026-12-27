@@ -33,6 +33,7 @@ struct AddToPlaylistContent: View {
     /// Platforms whose search found no acceptable match.
     @State private var unmatched: Set<MusicProvider> = []
     @ObservedObject private var mode = AggregateMode.shared
+    @ObservedObject private var localStore = LocalPlaylistStore.shared
 
     private var foreground: Color { isPlayerPanel ? .white : .primary }
     private var secondaryForeground: Color { isPlayerPanel ? .white.opacity(0.6) : .secondary }
@@ -137,6 +138,7 @@ struct AddToPlaylistContent: View {
                             .foregroundStyle(secondaryForeground)
                             .frame(maxWidth: .infinity, minHeight: 100)
                     }
+                    localSection
                     ForEach(platforms, id: \.self) { platform in
                         platformSection(platform)
                     }
@@ -158,6 +160,41 @@ struct AddToPlaylistContent: View {
         .overlay { if isSaving { ProgressView().tint(foreground) } }
         .task(id: membershipKey) { await loadMembership() }
         .onDisappear { isNameFocused = false }
+    }
+
+    /// Local playlists first: pick one to add/remove this song.
+    @ViewBuilder
+    private var localSection: some View {
+        let store = localStore
+        if showsPlatformHeaders {
+            Text("本地歌单").font(.appText(.footnote, weight: .semibold))
+                .foregroundStyle(secondaryForeground).padding(.vertical, 8)
+        }
+        ForEach(store.playlists) { playlist in
+            Button {
+                let added = store.toggle(track, in: playlist.id)
+                ToastCenter.shared.show(added
+                    ? String(localized: "已添加到「\(playlist.name)」")
+                    : String(localized: "已从「\(playlist.name)」移除"))
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: playlist.isDefault ? "heart.fill" : "music.note.list")
+                        .foregroundStyle(.red)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(playlist.name).foregroundStyle(foreground).lineLimit(1)
+                        Text("\(playlist.tracks.count) 首").font(.appText(.footnote))
+                            .foregroundStyle(secondaryForeground)
+                    }
+                    Spacer()
+                    if store.contains(track, in: playlist) {
+                        Image(systemName: "checkmark").foregroundStyle(.red)
+                    }
+                }
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+        }
+        Divider().overlay(separator)
     }
 
     @ViewBuilder

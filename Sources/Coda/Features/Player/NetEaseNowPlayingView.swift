@@ -329,10 +329,7 @@ struct NetEaseNowPlayingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if let track {
-                PlayerFavoriteButton(
-                    track: track, size: 26, side: 48, tint: .white,
-                    onOpen: { showAddToPlaylist = true }
-                )
+                LocalHeartButton(track: track, size: 26)
             }
             Button {
                 if let track { comments = SongCommentsStore(track: track) }
@@ -357,10 +354,7 @@ struct NetEaseNowPlayingView: View {
         HStack(spacing: 8) {
             Spacer()
             if let track {
-                PlayerFavoriteButton(
-                    track: track, size: 24, side: 48, tint: .white,
-                    onOpen: { showAddToPlaylist = true }
-                )
+                LocalHeartButton(track: track, size: 24)
             }
             Button {
                 if let track { comments = SongCommentsStore(track: track) }
@@ -623,3 +617,29 @@ private struct NetEaseLyricsColumn: View {
     }
 }
 #endif
+
+
+/// Player heart:收藏 directly into the default local playlist.
+private struct LocalHeartButton: View {
+    let track: Track
+    let size: CGFloat
+    @ObservedObject private var store = LocalPlaylistStore.shared
+    var body: some View {
+        let liked = store.isInDefault(track)
+        Button {
+            let playlist = store.defaultPlaylist
+            let added = store.toggle(track, in: playlist.id)
+            ToastCenter.shared.show(added
+                ? String(localized: "已收藏到本地歌单「\(playlist.name)」")
+                : String(localized: "已从本地歌单移除"))
+        } label: {
+            Image(systemName: liked ? "heart.fill" : "heart")
+                .font(.system(size: size))
+                .foregroundStyle(liked ? .red : .white)
+                .frame(width: 48, height: 48)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("收藏到本地歌单")
+    }
+}
