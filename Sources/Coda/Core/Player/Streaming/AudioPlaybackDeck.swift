@@ -32,6 +32,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     var sampleSink: ((AVAudioPCMBuffer) -> Void)?
     /// The three-band EQ AutoMix moves during a hand-over; flat otherwise.
     private let autoMixEqualizer = AutoMixEqualizerProcessor()
+    private let userEqualizer = UserEqualizerProcessor()
 
     var hasCurrentItem: Bool { itemID != nil }
     var sourceURL: URL? { source }
@@ -112,6 +113,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         player.volume = 0
         player.delegate = self
         autoMixEqualizer.attach(to: player)
+        userEqualizer.attach(to: player)
         if let sampleSink {
             player.frameFiltering.add(entry: "coda.spectrum") { buffer, _ in sampleSink(buffer) }
         }
@@ -294,5 +296,52 @@ final class AutoMixEqualizerProcessor {
     func setGains(low: Float, mid: Float, high: Float) {
         guard let equalizer else { return }
         for (band, gain) in zip(equalizer.bands, [low, mid, high]) { band.gain = gain }
+    }
+}
+
+/// 专业音效: the user's 10-band parametric EQ + preamp, applied live.
+@MainActor
+final class UserEqualizerProcessor {
+    static let frequencies: [Float] = [31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000]
+    static let changedNotification = Notification.Name("coda.equalizerChanged")
+    private var equalizer: AVAudioUnitEQ?
+    private var observer: NSObjectProtocol?
+
+    static var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: "eq.enabled") as? Bool ?? false
+    }
+    static var gains: [Float] {
+        let stored = UserDefaults.standard.array(forKey: "eq.gains") as? [Double] ?? []
+        return frequencies.indices.map { stored.indices.contains($0) ? Float(stored[$0]) : 0 }
+    }
+    static var preamp: Float {
+        Float(UserDefaults.standard.double(forKey: "eq.preamp"))
+    }
+
+    func attach(to player: AudioPlayer) {
+        let equalizer = AVAudioUnitEQ(numberOfBands: Self.frequencies.count)
+        for (band, frequency) in zip(equalizer.bands, Self.frequencies) {
+            band.filterType = .parametric
+            band.frequency = frequency
+            band.bandwidth = 1.0
+            band.bypass = false
+        }
+        self.equalizer = equalizer
+        apply()
+        player.attach(nodes: [equalizer])
+        if observer == nil {
+            observer = NotificationCenter.default.addObserver(
+                forName: Self.changedNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.apply() }
+            }
+        }
+    }
+
+    private func apply() {
+        guard let equalizer else { return }
+        equalizer.globalGain = Self.isEnabled ? Self.preamp : 0
+        for (band, gain) in zip(equalizer.bands, Self.gains) {
+            band.gain = Self.isEnabled ? gain : 0
+        }
     }
 }

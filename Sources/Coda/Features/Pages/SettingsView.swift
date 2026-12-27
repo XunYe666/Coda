@@ -22,6 +22,7 @@ enum SettingsPage: Hashable {
     case autoMix
     /// 音源优选: source mode, quality preference, current song's sources.
     case playbackSource
+    case equalizer
     case customSources
     case plugins
     case storage
@@ -70,6 +71,7 @@ struct SettingsView: View {
 
             Section {
                 SettingsPageLink(page: .playbackSource, title: "音源优选", systemImage: "waveform")
+                SettingsPageLink(page: .equalizer, title: "音效", systemImage: "slider.horizontal.3")
                 SettingsPageLink(page: .customSources, title: "自定义源管理", systemImage: "waveform.badge.plus")
                 PluginsSettingsLink()
             }
@@ -110,6 +112,7 @@ struct SettingsPageView: View {
         case .mineBackground: MineBackgroundSettingsPage()
         case .autoMix: AutoMixSettingsPage()
         case .playbackSource: PlaybackSourceSettingsPage()
+        case .equalizer: EqualizerSettingsPage()
         case .customSources: CustomSourcesSettingsPage()
         case .plugins: PluginsView()
         case .storage: StorageSettingsPage()
