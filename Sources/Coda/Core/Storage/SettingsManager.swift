@@ -247,7 +247,6 @@ final class SettingsManager: ObservableObject {
         static let mainWindowAmbientBackgroundIntensity = "settings.mainWindowAmbientBackgroundIntensity"
         static let enableAudioCache = "settings.enableAudioCache"
         static let preloadNextPercent = "settings.preloadNextPercent"
-        static let autoBestSource = "settings.autoBestSource"
         static let stallAutoSwitch = "settings.stallAutoSwitch"
         static let stallSwitchCount = "settings.stallSwitchCount"
         static let highestQualityFirst = "settings.highestQualityFirst"
@@ -386,12 +385,6 @@ final class SettingsManager: ObservableObject {
     /// current one; 0 turns preloading off.
     @Published var preloadNextPercent: Int {
         didSet { UserDefaults.standard.set(preloadNextPercent, forKey: Keys.preloadNextPercent) }
-    }
-
-    /// After a song starts below the desired tier (e.g. a cached copy),
-    /// ask the custom sources for a better version and switch to it.
-    @Published var autoBestSource: Bool {
-        didSet { UserDefaults.standard.set(autoBestSource, forKey: Keys.autoBestSource) }
     }
 
     /// 卡顿自动换源: repeated rebuffering switches source / downgrades.
@@ -560,7 +553,6 @@ final class SettingsManager: ObservableObject {
         downloadQuality = defaults.string(forKey: Keys.downloadQuality).flatMap(DownloadQuality.init) ?? .followPlayback
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         preloadNextPercent = defaults.object(forKey: Keys.preloadNextPercent) as? Int ?? 50
-        autoBestSource = defaults.object(forKey: Keys.autoBestSource) as? Bool ?? true
         stallAutoSwitch = defaults.object(forKey: Keys.stallAutoSwitch) as? Bool ?? true
         stallSwitchCount = defaults.object(forKey: Keys.stallSwitchCount) as? Int ?? 3
         highestQualityFirst = defaults.object(forKey: Keys.highestQualityFirst) as? Bool ?? true

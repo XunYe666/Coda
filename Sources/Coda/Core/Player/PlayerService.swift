@@ -192,7 +192,7 @@ final class PlayerService: ObservableObject {
     /// sources, or downgrades one tier when already on one.
     private func noteStall() {
         let settings = SettingsManager.shared
-        guard settings.stallAutoSwitch, isPlaying, progress > 5,
+        guard settings.stallAutoSwitch, isPlaying, progress > 5, !isScrubbing, pendingSeek == nil,
               !isSwitchingAudioQuality, let track = currentTrack,
               Date() > stallCooldownUntil else { return }
         if stallTrackID != track.id { stallTrackID = track.id; stallTimes = [] }
@@ -795,15 +795,15 @@ final class PlayerService: ObservableObject {
     /// wait until the engine is actually rendering again, then re-anchor the
     /// lyrics to its media time. A few follow-up checks catch a stream that
     /// settles late; they only redraw when the lyric clock has drifted.
-    private var autoBestAttemptedTrackID: Int?
+    private var autoBestAttemptedGeneration: Int?
 
     /// 自动切最佳音源: a song that started below the desired tier (cache
     /// hit, official fallback) gets one automatic custom-source upgrade
     /// attempt per track.
     private func maybeAutoBestSource() {
         let settings = SettingsManager.shared
-        guard settings.autoBestSource, settings.highestQualityFirst, let track = currentTrack,
-              autoBestAttemptedTrackID != track.id,
+        guard settings.highestQualityFirst, let track = currentTrack,
+              autoBestAttemptedGeneration != resolveGeneration,
               externalSource == nil, !isSwitchingAudioQuality,
               networkState.connected,
               let served = servedQuality.flatMap(AudioQuality.init(rawValue:)) else { return }
@@ -817,7 +817,7 @@ final class PlayerService: ObservableObject {
         if settings.preferOriginalPlatform,
            let losslessIndex = order.firstIndex(of: .lossless),
            servedIndex >= losslessIndex { return }
-        autoBestAttemptedTrackID = track.id
+        autoBestAttemptedGeneration = resolveGeneration
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard let self, self.currentTrack?.id == track.id,

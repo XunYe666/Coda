@@ -337,6 +337,10 @@ final class UserEqualizerProcessor {
         }
     }
 
+    deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+
     private func apply() {
         guard let equalizer else { return }
         equalizer.globalGain = Self.isEnabled ? Self.preamp : 0
