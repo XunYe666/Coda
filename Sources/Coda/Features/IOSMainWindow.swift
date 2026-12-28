@@ -903,6 +903,9 @@ public struct IOSMainWindow: View {
                 _ = await ArtworkFlowRenderer.prepared()
             }
             .task {
+                await CustomSourceStore.shared.syncBestSources()
+            }
+            .task {
                 await DownloadManager.shared.start()
                 await account.bootstrap()
                 if settings.autoCheckUpdates {
