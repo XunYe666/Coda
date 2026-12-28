@@ -96,9 +96,8 @@ private struct LocalPlaylistCover: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         Group {
-            if let cover = playlist.tracks.first?.album.picUrl, !cover.isEmpty,
-               let url = URL(string: cover) {
-                CachedAsyncImage(url: url.resizedImageURL(Int(size * 3)))
+            if let cover = playlist.tracks.first?.album.picUrl, !cover.isEmpty {
+                CachedAsyncImage(url: cover.resizedImageURL(Int(size * 3)))
             } else {
                 Image(systemName: playlist.isDefault ? "heart.fill" : "music.note.list")
                     .foregroundStyle(Theme.accent)
