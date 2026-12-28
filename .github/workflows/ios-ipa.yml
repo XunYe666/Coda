@@ -1,5 +1,5 @@
 name: iOS IPA (unsigned)
-# retrigger after fork workflows re-enabled 20261227
+# retrigger after capacity cancellation 20261228
 
 on:
   workflow_dispatch:
