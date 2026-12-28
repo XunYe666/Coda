@@ -139,6 +139,14 @@ struct CustomSourcesSection: View {
                 offsets.map { store.sources[$0] }.forEach { store.remove($0.id) }
             }
 
+            Button {
+                Task { await store.syncBestSources(force: true); await store.loadEnabled() }
+            } label: {
+                actionLabel(store.isSyncingBest ? "正在同步最佳音源…" : "自动更新最佳音源（前三）",
+                            systemImage: "arrow.triangle.2.circlepath")
+            }
+            .modifier(AccountActionStyle())
+            .disabled(store.isSyncingBest)
             if store.hasEnabledSources {
                 Button { store.measureLatencies() } label: {
                     actionLabel(store.isMeasuringLatency ? "正在检测延迟…" : "检测延迟", systemImage: "speedometer")
@@ -167,7 +175,10 @@ struct CustomSourcesSection: View {
             SettingsPageHeader("自定义源管理")
         }
         .disabled(presentation.isImporting)
-        .task { await store.loadEnabled() }
+        .task {
+            await store.syncBestSources()
+            await store.loadEnabled()
+        }
     }
 
     private func actionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {

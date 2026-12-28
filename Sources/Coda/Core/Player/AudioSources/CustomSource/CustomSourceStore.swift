@@ -66,6 +66,8 @@ final class CustomSourceStore: ObservableObject {
 
     /// Last latency check of each loaded script; not stored.
     @Published private(set) var latencies: [String: Latency] = [:]
+    @Published private(set) var isSyncingBest = false
+    @Published private(set) var lastBestSync: Date? = UserDefaults.standard.object(forKey: "customSource.bestSyncAt") as? Date
 
     private var measurements: [String: Task<Void, Never>] = [:]
     private var runtimes: [String: LXScriptRuntime] = [:]
@@ -147,6 +149,74 @@ final class CustomSourceStore: ObservableObject {
             throw ImportError.download(http.statusCode)
         }
         return try await importScript(data, fileName: url.lastPathComponent, sourceURL: url.absoluteString)
+    }
+
+
+    // MARK: - Auto best sources (AnhePlayer monitor)
+
+    private struct MonitorStatus: Decodable {
+        struct Entry: Decodable {
+            struct Platform: Decodable { let ok: Bool; let ms: Int? }
+            struct Stats: Decodable { let ok: Int; let tested: Int }
+            let id: String
+            let title: String
+            let status: String
+            let platforms: [Platform]
+            let stats: Stats
+            var averageMs: Double {
+                let values = platforms.filter(\.ok).compactMap(\.ms)
+                return values.isEmpty ? .greatestFiniteMagnitude
+                    : Double(values.reduce(0, +)) / Double(values.count)
+            }
+        }
+        let sources: [Entry]
+    }
+
+    /// Keeps the three best sources from the AnhePlayer LX monitor
+    /// (anhe-player.loc.cc, rechecked every 4 hours) imported and updated:
+    /// fully available first, then most platforms passing, then fastest.
+    /// Sources this sync added earlier but that fell out of the top three
+    /// are removed; the user's own imports are untouched.
+    func syncBestSources(force: Bool = false) async {
+        guard !isSyncingBest else { return }
+        if !force, let last = lastBestSync, Date().timeIntervalSince(last) < 4 * 3600 { return }
+        isSyncingBest = true
+        defer { isSyncingBest = false }
+        do {
+            let statusURL = URL(string: "https://anhe-player.loc.cc/sources-status.json")!
+            var request = URLRequest(url: statusURL, timeoutInterval: 20)
+            request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let monitor = try JSONDecoder().decode(MonitorStatus.self, from: data)
+            let ranked = monitor.sources
+                .filter { $0.stats.ok > 0 }
+                .sorted {
+                    let a = $0.status == "available", b = $1.status == "available"
+                    if a != b { return a }
+                    if $0.stats.ok != $1.stats.ok { return $0.stats.ok > $1.stats.ok }
+                    return $0.averageMs < $1.averageMs
+                }
+            let best = Array(ranked.prefix(3))
+            guard !best.isEmpty else { return }
+            var managedNames: [String] = []
+            for entry in best {
+                let scriptURL = "https://anhe-player.loc.cc/sources/\(entry.id).js"
+                let source = try await importOnline(scriptURL)
+                managedNames.append(source.name)
+            }
+            let previous = UserDefaults.standard.stringArray(forKey: "customSource.bestManagedNames") ?? []
+            for name in previous where !managedNames.contains(name) {
+                if let stale = sources.first(where: {
+                    $0.name == name && ($0.sourceURL?.contains("anhe-player.loc.cc") ?? false)
+                }) { remove(stale.id) }
+            }
+            UserDefaults.standard.set(managedNames, forKey: "customSource.bestManagedNames")
+            lastBestSync = Date()
+            UserDefaults.standard.set(lastBestSync, forKey: "customSource.bestSyncAt")
+            RunLog.info(.source, "自动最佳音源已更新：\(managedNames.joined(separator: "、"))")
+        } catch {
+            RunLog.error(.source, "自动最佳音源同步失败：\(error.localizedDescription)")
+        }
     }
 
     /// Reads `@name`, `@version` and similar tags from the leading comment block.
