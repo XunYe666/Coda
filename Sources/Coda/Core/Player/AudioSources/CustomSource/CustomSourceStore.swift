@@ -263,10 +263,8 @@ final class CustomSourceStore: ObservableObject {
 
     /// Loads every enabled script so the settings page can show what each offers.
     func loadEnabled() async {
-        await withTaskGroup(of: Void.self) { group in
-            for source in enabledSources where runtimes[source.id] == nil && loading[source.id] == nil {
-                group.addTask { _ = try? await self.capabilities(of: source.id) }
-            }
+        for source in enabledSources where runtimes[source.id] == nil && loading[source.id] == nil {
+            _ = try? await capabilities(of: source.id)
         }
     }
 

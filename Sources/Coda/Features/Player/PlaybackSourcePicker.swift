@@ -385,20 +385,15 @@ struct PlaybackSourcePicker: View {
     private func loadPlatforms() async {
         let ids = platformIDs
         platforms = Dictionary(uniqueKeysWithValues: ids.map { ($0, PlatformState.loading) })
-        await withTaskGroup(of: (AudioSourceID, PlatformState).self) { group in
-            for id in ids {
-                group.addTask {
-                    do {
-                        return (id, .loaded(try await AudioSourceResolver.qualityOptions(for: track, source: id)))
-                    } catch {
-                        return (id, .restricted(error.localizedDescription))
-                    }
-                }
+        for id in ids {
+            let state: PlatformState
+            do {
+                state = .loaded(try await AudioSourceResolver.qualityOptions(for: track, source: id))
+            } catch {
+                state = .restricted(error.localizedDescription)
             }
-            for await (id, state) in group {
-                guard !Task.isCancelled else { return }
-                platforms[id] = state
-            }
+            guard !Task.isCancelled else { return }
+            platforms[id] = state
         }
     }
 
