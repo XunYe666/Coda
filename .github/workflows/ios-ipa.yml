@@ -1,5 +1,5 @@
 name: iOS IPA (unsigned)
-# retrigger after capacity cancellation 20261228
+# retrigger 1798422407
 
 on:
   workflow_dispatch:
@@ -85,4 +85,4 @@ jobs:
               --notes "Fork build: library playlists in NetEase-style list rows. Unsigned IPA — sign with your own certificate before installing. Source: this repository (AGPL-3.0)."
           fi
 
-# retrigger 2026-12-25 runner capacity
+# retrigger 1798422407
