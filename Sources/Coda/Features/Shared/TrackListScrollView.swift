@@ -749,8 +749,29 @@ private struct MusicLibraryNavigationTitle: ViewModifier {
     @Environment(\.appMainTitleHidden) private var headerTitleHidden
 
     func body(content: Content) -> some View {
+        #if os(iOS)
+        // The system title renders large and overlaps rows once the in-page
+        // header scrolls away; draw a small centered title instead.
+        content
+            .navigationTitle("")
+            .toolbar {
+                if enabled {
+                    ToolbarItem(placement: .principal) {
+                        Text(title)
+                            .font(.appText(.headline))
+                            .lineLimit(1)
+                            .opacity(headerTitleHidden ? 1 : 0)
+                            .animation(.easeInOut(duration: 0.2), value: headerTitleHidden)
+                            .accessibilityHidden(!headerTitleHidden)
+                    }
+                }
+            }
+            .toolbarBackground(enabled && headerTitleHidden ? .visible : .hidden,
+                               for: .navigationBar)
+        #else
         content
             .navigationTitle(enabled && !headerTitleHidden ? "" : title)
+        #endif
     }
 }
 
