@@ -391,11 +391,7 @@ private struct CloudList: View {
     }
 
     private func load(force: Bool = true) async {
-        await withTaskGroup(of: Void.self) { group in
-            for drive in drives {
-                group.addTask { @MainActor in await load(drive, force: force) }
-            }
-        }
+        for drive in drives { await load(drive, force: force) }
     }
 
     private func load(_ drive: CloudDrive, force: Bool = true) async {

@@ -125,11 +125,7 @@ struct LikedSongsView: View {
     }
 
     private func load(_ shown: [Source]) async {
-        await withTaskGroup(of: Void.self) { group in
-            for source in shown {
-                group.addTask { @MainActor in await source.content.load(summary: source.summary) }
-            }
-        }
+        for source in shown { await source.content.load(summary: source.summary) }
     }
 
     /// Each platform lists its latest likes first, so the lists are taken side by side.

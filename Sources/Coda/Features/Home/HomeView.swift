@@ -100,10 +100,8 @@ final class HomeViewModel: ObservableObject {
             defer { if refreshGate.isCurrent(ticket) { loadingModules.remove(.toplists) } }
             guard let charts = try? await MusicLibrary.toplists(), acceptContent() else { return false }
             let ordered = Self.leadingFirst(charts)
-            await withTaskGroup(of: Void.self) { group in
-                for chart in ordered.prefix(3) {
-                    group.addTask { await self.loadToplistTracks(id: chart.id, force: force) }
-                }
+            for chart in ordered.prefix(3) {
+                await self.loadToplistTracks(id: chart.id, force: force)
             }
             guard acceptContent() else { return false }
             toplists = ordered
@@ -173,13 +171,9 @@ final class HomeViewModel: ObservableObject {
             failedToplistProviders = []
             mixToplists(of: providers)
             if toplists.isEmpty { loadingModules.insert(.toplists) } else { loadingModules.remove(.toplists) }
-            await withTaskGroup(of: (MusicProvider, [ToplistItem]?).self) { group in
-                for provider in providers {
-                    group.addTask { @MainActor in
-                        (provider, try? await MusicProviderContext.scope(provider) { try await fetch() })
-                    }
-                }
-                for await (provider, charts) in group {
+            for provider in providers {
+                let charts = try? await MusicProviderContext.scope(provider) { try await fetch() }
+                do {
                     guard refreshGate.accepts(ticket) else { continue }
                     if let charts {
                         toplistsByProvider[provider] = Self.leadingFirst(charts)

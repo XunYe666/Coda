@@ -66,37 +66,29 @@ final class HomeDiscoveryModel: ObservableObject {
             }
         }
         let provider = MusicProviderContext.shared.current
-        await withTaskGroup(of: (Slot, Content?).self) { group in
-            for slot in slots where server[slot] == nil {
-                group.addTask {
-                    let content: Content?
-                    switch slot {
-                    case .playlists: content = await self.fallbackPlaylists(needed: true, loggedIn: loggedIn)
-                    case .trending: content = await self.fallbackSongs(needed: true)
-                    case .regional: content = await self.fallbackRegional(needed: true)
-                    default:
-                        // A platform that lists its blocks per account left this one out: it is empty.
-                        if let block = provider.homeFeedBlock(slot), block.isOptional {
-                            content = block.layout == .songs ? .songs([]) : .playlists([])
-                        } else {
-                            content = nil
-                        }
-                    }
-                    return (slot, content)
+        var failures = Set<Slot>()
+        for slot in slots where server[slot] == nil {
+            let fresh: Content?
+            switch slot {
+            case .playlists: fresh = await self.fallbackPlaylists(needed: true, loggedIn: loggedIn)
+            case .trending: fresh = await self.fallbackSongs(needed: true)
+            case .regional: fresh = await self.fallbackRegional(needed: true)
+            default:
+                if let block = provider.homeFeedBlock(slot), block.isOptional {
+                    fresh = block.layout == .songs ? .songs([]) : .playlists([])
+                } else {
+                    fresh = nil
                 }
             }
-            var failures = Set<Slot>()
-            for await (slot, fresh) in group {
-                guard !Task.isCancelled, request == token,
-                      binding == MusicProviderContext.shared.authenticationKey else { continue }
-                if let fresh { contents[slot] = fresh }
-                else { failures.insert(slot); failedSlots.insert(slot) }
-                loadingSlots.remove(slot)
-            }
             guard !Task.isCancelled, request == token,
-                  binding == MusicProviderContext.shared.authenticationKey else { return }
-            failedSlots = failures
+                  binding == MusicProviderContext.shared.authenticationKey else { continue }
+            if let fresh { contents[slot] = fresh }
+            else { failures.insert(slot); failedSlots.insert(slot) }
+            loadingSlots.remove(slot)
         }
+        guard !Task.isCancelled, request == token,
+              binding == MusicProviderContext.shared.authenticationKey else { return }
+        failedSlots = failures
         guard !Task.isCancelled, request == token, binding == MusicProviderContext.shared.authenticationKey else { return }
         fetchedAt = now
     }
@@ -116,15 +108,12 @@ final class HomeDiscoveryModel: ObservableObject {
     private func fallbackRegional(needed: Bool) async -> Content? {
         guard needed else { return nil }
         let fetch = fetchSongs
-        return await withTaskGroup(of: (Int, [Track]?).self) { group in
-            for (index, area) in [7, 96, 8, 16].enumerated() {
-                group.addTask { (index, try? await fetch(area)) }
-            }
-            var batches: [Int: [Track]] = [:]
-            for await (index, songs) in group { if let songs { batches[index] = songs } }
-            guard !batches.isEmpty else { return nil }
-            return .songs(Self.mergeSongs((0..<4).compactMap { batches[$0] }, limit: 100))
+        var batches: [Int: [Track]] = [:]
+        for (index, area) in [7, 96, 8, 16].enumerated() {
+            if let songs = try? await fetch(area) { batches[index] = songs }
         }
+        guard !batches.isEmpty else { return nil }
+        return .songs(Self.mergeSongs((0..<4).compactMap { batches[$0] }, limit: 100))
     }
 
     /// Interleave regions so a full first page represents every available region.

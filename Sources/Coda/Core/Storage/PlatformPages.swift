@@ -70,10 +70,8 @@ final class PlatformPages: ObservableObject {
 
     /// Looks the page up ahead of time, so the menu can tell which platforms have it.
     func prepare(_ page: PlatformPage) async {
-        await withTaskGroup(of: Void.self) { group in
-            for provider in providers(for: page) {
-                group.addTask { _ = try? await self.version(of: page, on: provider) }
-            }
+        for provider in providers(for: page) {
+            _ = try? await self.version(of: page, on: provider)
         }
     }
 
