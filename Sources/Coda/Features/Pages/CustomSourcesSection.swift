@@ -139,6 +139,13 @@ struct CustomSourcesSection: View {
                 offsets.map { store.sources[$0] }.forEach { store.remove($0.id) }
             }
 
+            Toggle(isOn: $store.bestSyncEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("内置音源自动更新")
+                    Text("打开后自动同步监测站最佳三个音源；关闭后只用你自己导入的音源")
+                        .font(Theme.Typography.caption).foregroundStyle(.secondary)
+                }
+            }
             Button {
                 Task { await store.syncBestSources(force: true); await store.loadEnabled() }
             } label: {
@@ -146,7 +153,7 @@ struct CustomSourcesSection: View {
                             systemImage: "arrow.triangle.2.circlepath")
             }
             .modifier(AccountActionStyle())
-            .disabled(store.isSyncingBest)
+            .disabled(store.isSyncingBest || !store.bestSyncEnabled)
             if store.hasEnabledSources {
                 Button { store.measureLatencies() } label: {
                     actionLabel(store.isMeasuringLatency ? "正在检测延迟…" : "检测延迟", systemImage: "speedometer")

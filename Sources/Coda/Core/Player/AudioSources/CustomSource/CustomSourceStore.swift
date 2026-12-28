@@ -67,6 +67,18 @@ final class CustomSourceStore: ObservableObject {
     /// Last latency check of each loaded script; not stored.
     @Published private(set) var latencies: [String: Latency] = [:]
     @Published private(set) var isSyncingBest = false
+    /// Off: only the user's own imported sources are used, and the managed
+    /// top-three are removed. Defaults on (the feature's original behavior).
+    @Published var bestSyncEnabled: Bool = UserDefaults.standard.object(forKey: "customSource.bestSyncEnabled") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(bestSyncEnabled, forKey: "customSource.bestSyncEnabled")
+            if bestSyncEnabled {
+                Task { await syncBestSources(force: true) }
+            } else {
+                removeManagedBestSources()
+            }
+        }
+    }
     @Published private(set) var lastBestSync: Date? = UserDefaults.standard.object(forKey: "customSource.bestSyncAt") as? Date
 
     private var measurements: [String: Task<Void, Never>] = [:]
@@ -172,13 +184,23 @@ final class CustomSourceStore: ObservableObject {
         let sources: [Entry]
     }
 
+    private func removeManagedBestSources() {
+        let managed = UserDefaults.standard.stringArray(forKey: "customSource.bestManagedNames") ?? []
+        for name in managed {
+            if let source = sources.first(where: {
+                $0.name == name && ($0.sourceURL?.contains("anhe-player.loc.cc") ?? false)
+            }) { remove(source.id) }
+        }
+        UserDefaults.standard.set([String](), forKey: "customSource.bestManagedNames")
+    }
+
     /// Keeps the three best sources from the AnhePlayer LX monitor
     /// (anhe-player.loc.cc, rechecked every 4 hours) imported and updated:
     /// fully available first, then most platforms passing, then fastest.
     /// Sources this sync added earlier but that fell out of the top three
     /// are removed; the user's own imports are untouched.
     func syncBestSources(force: Bool = false) async {
-        guard !isSyncingBest else { return }
+        guard bestSyncEnabled, !isSyncingBest else { return }
         if !force, let last = lastBestSync, Date().timeIntervalSince(last) < 4 * 3600 { return }
         isSyncingBest = true
         defer { isSyncingBest = false }
